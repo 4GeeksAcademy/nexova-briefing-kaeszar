@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexova-api"
+version = "0.1.0"
+description = "FastAPI services for Nexova Solutions"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.0.0",
+    "python-multipart>=0.0.9",
+    "tinydb>=4.8.0",
+    "nexova-incidents>=0.1.0",
+]
+
+[project.scripts]
+seed = "seed:main"
+
+[tool.setuptools]
+py-modules = ["main", "models", "seed"]
+packages = ["app", "app.api", "app.core", "routers"]
+
+[tool.uv.sources]
+nexova-incidents = { path = "../../packages/shared/python", editable = true }

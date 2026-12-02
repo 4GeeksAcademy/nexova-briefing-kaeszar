@@ -88,6 +88,12 @@ class Supplier(SupplierInput):
     )
 
 
+class SupplierResponse(Supplier):
+    """Supplier representation returned by the API, including TinyDB ID."""
+
+    id: int
+
+
 class SupplierRateUpdate(BaseModel):
     """Input payload for changing a supplier's monthly rate."""
 

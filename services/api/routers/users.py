@@ -35,17 +35,29 @@ def register_user(payload: UserCreate) -> UserResponse:
 
 
 @router.get("/", response_model=List[UserResponse])
-def get_users(_current_user: UserResponse = Depends(get_current_user)) -> List[UserResponse]:
-    """List all registered users.  Requires authentication."""
+def get_users(
+    _current_user: UserResponse = Depends(RoleChecker(UserRole.ADMIN)),
+) -> List[UserResponse]:
+    """List all registered users.  **Admin only**."""
     return list_users()
 
 
 @router.get("/{user_id}", response_model=UserResponse)
 def get_user(
     user_id: int,
-    _current_user: UserResponse = Depends(get_current_user),
+    current_user: UserResponse = Depends(get_current_user),
 ) -> UserResponse:
-    """Return a single user by ID.  Requires authentication."""
+    """Return a single user by ID.
+
+    Only the **own user** or an **admin** may view the record.
+    """
+    # Authorisation: self or admin.
+    if current_user.id != user_id and current_user.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough permissions",
+        )
+
     user = get_user_by_id(user_id)
     if user is None:
         raise HTTPException(

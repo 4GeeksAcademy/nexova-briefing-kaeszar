@@ -94,6 +94,16 @@ class ProfileResponse(BaseModel):
     address: Optional[str] = None
 
 
+class ProfileUpdate(BaseModel):
+    """Payload for creating or updating a profile."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Optional[str] = Field(default=None, max_length=120)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    address: Optional[str] = Field(default=None, max_length=250)
+
+
 # ── Auth schemas ─────────────────────────────────────────────────────────────
 
 

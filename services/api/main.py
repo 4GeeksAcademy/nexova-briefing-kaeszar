@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import settings
-from routers import auth, incidents, users
+from routers import auth, incidents, profiles, users
 
 app = FastAPI(
     title="Nexova Solutions API",
@@ -33,6 +33,7 @@ app.include_router(incidents.router, prefix="/api/incidents", tags=["Incidents"]
 # ── Authentication & user management ──────────────────────────────────────
 app.include_router(auth.router, prefix="/auth", tags=["Auth"])
 app.include_router(users.router, prefix="/users", tags=["Users"])
+app.include_router(profiles.router, prefix="/profiles", tags=["Profiles"])
 
 
 @app.get("/", tags=["Health"])

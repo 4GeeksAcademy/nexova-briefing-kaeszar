@@ -10,3 +10,8 @@ venv/
 env/
 *.egg-info/
 **/next-env.d.ts
+
+## Environment — secrets nunca versionados
+.env
+.env.local
+.env.*.local

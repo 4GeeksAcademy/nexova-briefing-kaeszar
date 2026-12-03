@@ -92,3 +92,28 @@ class ProfileResponse(BaseModel):
     name: Optional[str] = None
     phone: Optional[str] = None
     address: Optional[str] = None
+
+
+# ── Auth schemas ─────────────────────────────────────────────────────────────
+
+
+class LoginRequest(BaseModel):
+    """Login credentials payload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(..., min_length=1)
+    password: str = Field(..., min_length=1)
+
+
+class Token(BaseModel):
+    """JWT access token returned on successful login."""
+
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserWithProfile(UserResponse):
+    """User response enriched with the linked profile data."""
+
+    profile: Optional[ProfileResponse] = None

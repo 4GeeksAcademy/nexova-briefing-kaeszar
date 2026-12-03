@@ -23,7 +23,7 @@ seed = "seed:main"
 
 [tool.setuptools]
 py-modules = ["main", "models", "seed"]
-packages = ["app", "app.api", "app.core", "routers"]
+packages = ["app", "app.api", "app.core", "routers", "auth"]
 
 [tool.uv.sources]
 nexova-incidents = { path = "../../packages/shared/python", editable = true }

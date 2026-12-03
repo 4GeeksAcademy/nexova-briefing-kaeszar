@@ -37,6 +37,32 @@
 - **Google Workspace API** — Docs, Forms, Calendar para RRHH y formación
 - **LLM Provider** — Para agentes de IA, RAG y scoring (por definir: OpenAI, Azure, local)
 
+## Authentication Architecture (Reglas firmes)
+
+> ⚠️ Estas reglas vinculan a todos los agentes y desarrolladores.
+> No se modifican sin aprobación explícita del equipo.
+
+### 1. TinyDB como almacén único de identidad
+
+User y Profile se almacenan **siempre** en TinyDB, ahora y después de añadir
+Supabase. No se crean tablas de usuarios ni perfiles en Supabase/SQLModel.
+Las tablas PostgreSQL de inventario y otros módulos guardan solo el TinyDB
+`doc_id` como `user_uuid`.
+
+### 2. Autenticación JWT stateless (no sesiones)
+
+Este proyecto implementa únicamente auth JWT stateless. No se usan
+autenticación basada en sesiones ni cookies. El token viaja en el header
+`Authorization: Bearer <token>`.
+
+### 3. Contraseñas solo con bcrypt vía libpass
+
+- Usar **libpass[bcrypt]** (fork mantenido de passlib), no el passlib
+  original sin mantenimiento.
+- El import en Python sigue siendo `from passlib` (libpass es drop-in
+  compatible con passlib).
+- Nunca almacenar ni comparar contraseñas en texto plano.
+
 ## Convenciones de Desarrollo
 
 - **Lenguaje del código:** Inglés

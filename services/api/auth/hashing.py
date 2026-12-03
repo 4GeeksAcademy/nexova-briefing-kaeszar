@@ -1,4 +1,4 @@
-"""Password hashing and verification with bcrypt (via passlib)."""
+"""Password hashing and verification with bcrypt (via libpass — maintained passlib fork)."""
 
 from passlib.context import CryptContext
 

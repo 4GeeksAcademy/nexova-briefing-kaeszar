@@ -17,11 +17,40 @@ Fase de **desarrollo inicial**. Se ha establecido la estructura del monorepo, el
 
 ## Hitos Pendientes
 
-- [ ] `CONTEXT.md` — copiar briefing de Nexova como fuente de verdad del dominio
 - [ ] `agents/` — Primer agente de producto (soporte o selección)
 - [ ] `data/` — Estructura de datos y primer dataset de ejemplo
 - [ ] Infraestructura de telemetría y logging
 - [ ] Conexión backoffice ↔ API (fetch a services/api/)
+
+## Feature 1 — Modelo de Usuario y CRUD ✅
+
+- [x] Modelo `User` con `UserRole` enum (admin/manager/user)
+- [x] TinyDB storage: tablas `users` y `profiles` en `auth.json`
+- [x] Password hashing con bcrypt via libpass (importado como `passlib`)
+- [x] CRUD service layer (create, read, update, delete, get-by-email)
+- [x] CRUD REST router: `POST /users/`, `GET /users/`, `GET /users/{id}`, `PUT /users/{id}`, `DELETE /users/{id}`
+- [x] Profile vinculado al crear usuario (name, phone, address opcionales)
+- [x] Rutas protegidas con permisos (self/admin)
+
+## Feature 2 — Modelo de Proveedores ✅
+
+- [x] `suppliers.json` con datos semilla de 4 proveedores
+- [x] Endpoints: `GET /suppliers/`, `GET /suppliers/{id}`, `GET /suppliers/{id}/performance`
+- [x] DB sqlite con `suppliers` y `performance_records`
+
+## Feature 3 — Endpoints de Autenticación ✅
+
+- [x] `POST /auth/login` — valida email+password, devuelve JWT (Bearer)
+- [x] `GET /auth/me` — protegida, devuelve email+role+profile vinculado
+- [x] Manejo de errores: 401 para credenciales inválidas, token ausente o inválido
+
+## Feature 4 — Token JWT y Dependencia get_current_user ✅
+
+- [x] `auth/jwt.py` — `create_access_token()` y `decode_access_token()` con HS256
+- [x] `auth/dependencies.py` — `get_current_user` extrae Bearer token, decodifica JWT, recupera usuario, lanza 401 si algo falla
+- [x] `RoleChecker` — dependencia factory para permisos por rol (jerarquía user < manager < admin)
+- [x] Expiración configurable vía `ACCESS_TOKEN_EXPIRE_MINUTES` (default 60)
+- [x] Clave de firma en `.env` (`SECRET_KEY`), nunca hardcodeada
 
 ## Notas y Decisiones Recientes
 
@@ -32,3 +61,4 @@ Fase de **desarrollo inicial**. Se ha establecido la estructura del monorepo, el
 - **Decisión:** Se usa Next.js App Router para el frontend (moderno, SSR/SSG, good para corporate sites).
 - **2026-09-21:** Se creó `services/api/` con FastAPI. Endpoints: `/api/v1/departments/`, `/api/v1/departments/{id}`, `/api/v1/kpis/`, `/api/v1/kpis/staff`, `/api/v1/kpis/revenue`. Datos hardcodeados del briefing (7 departamentos con heads, pain points, needs).
 - **2026-09-21:** Se creó `uis/backoffice/` con Next.js 15. Layout con sidebar de navegación. 3 páginas: Dashboard (KPIs + distribución de personal + directores), Departamentos (cards con pain points), KPIs (métricas por categoría). Mismo sistema de diseño que website (Navy + Teal). Puerto 3001.
+- **2026-12-03:** Features de autenticación completadas: User CRUD, auth endpoints (login/me), JWT con HS256, dependencia get_current_user, RoleChecker, bcrypt via libpass, TinyDB auth.json, configuración vía .env.

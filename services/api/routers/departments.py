@@ -1,4 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from auth.dependencies import get_current_user
+from auth.models import UserResponse
 
 router = APIRouter()
 
@@ -156,7 +159,9 @@ DEPARTMENTS = [
 
 
 @router.get("/")
-def list_departments():
+def list_departments(
+    _current_user: UserResponse = Depends(get_current_user),
+):
     """Lista todos los departamentos de Nexova."""
     return {
         "total_departments": len(DEPARTMENTS),
@@ -166,7 +171,10 @@ def list_departments():
 
 
 @router.get("/{department_id}")
-def get_department(department_id: str):
+def get_department(
+    department_id: str,
+    _current_user: UserResponse = Depends(get_current_user),
+):
     """Obtiene un departamento por su ID."""
     for dept in DEPARTMENTS:
         if dept["id"] == department_id:

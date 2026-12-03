@@ -52,6 +52,18 @@ Fase de **desarrollo inicial**. Se ha establecido la estructura del monorepo, el
 - [x] Expiración configurable vía `ACCESS_TOKEN_EXPIRE_MINUTES` (default 60)
 - [x] Clave de firma en `.env` (`SECRET_KEY`), nunca hardcodeada
 
+## Feature 5 — Protección de Rutas ✅
+
+- [x] `POST /users/` público (registro), resto de `/users` protegido con `get_current_user`
+- [x] `GET /auth/me` protegido con `get_current_user`
+- [x] Suppliers (5 endpoints): GET, GET/{id}, POST, PATCH/rate, PATCH/status protegidos
+- [x] Suppliers PATCH/rate y PATCH/status requieren `RoleChecker(UserRole.MANAGER)`
+- [x] Suppliers DELETE requiere `RoleChecker(UserRole.ADMIN)`
+- [x] Incidents (2 endpoints): POST/analyze y GET/results/export protegidos
+- [x] Departments (2 endpoints): GET y GET/{id} protegidos
+- [x] KPIs (3 endpoints): GET, GET/staff, GET/revenue protegidos
+- [x] 401 para solicitudes no autenticadas, 403 para permisos insuficientes
+
 ## Notas y Decisiones Recientes
 
 - **2026-09-21:** Se creó `uis/website/` con Next.js 15, Tailwind CSS v4, App Router. 8 componentes reutilizables: Header, Hero, ServiceCard, Services, Stats, About, CTA, Footer. Identidad visual: Navy (#1a3a8a) + Teal (#0d9488). Ruta `/` renderiza landing page corporativa alineada con briefing Nexova.

@@ -8,8 +8,11 @@ import sys
 from pathlib import Path
 from threading import Lock
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
+
+from auth.dependencies import get_current_user
+from auth.models import UserResponse
 
 # Keep source-checkout imports working; normal installs also declare the package.
 SHARED_PYTHON = Path(__file__).resolve().parents[3] / "packages" / "shared" / "python"
@@ -24,7 +27,10 @@ _export_lock = Lock()
 
 
 @router.post("/analyze")
-async def analyze_incidents(file: UploadFile = File(...)) -> dict[str, object]:
+async def analyze_incidents(
+    file: UploadFile = File(...),
+    _current_user: UserResponse = Depends(get_current_user),
+) -> dict[str, object]:
     """Validate an uploaded CSV and return aggregate metrics only."""
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="El archivo debe tener extensión .csv.")
@@ -54,7 +60,9 @@ async def analyze_incidents(file: UploadFile = File(...)) -> dict[str, object]:
 
 
 @router.get("/results/export")
-def export_incident_results() -> StreamingResponse:
+def export_incident_results(
+    _current_user: UserResponse = Depends(get_current_user),
+) -> StreamingResponse:
     """Download the aggregate-only CSV for the most recent analysis."""
     with _export_lock:
         content = _last_export

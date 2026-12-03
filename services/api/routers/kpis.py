@@ -1,4 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from auth.dependencies import get_current_user
+from auth.models import UserResponse
 
 router = APIRouter()
 
@@ -56,7 +59,9 @@ BUSINESS_METRICS = {
 
 
 @router.get("/")
-def get_kpis():
+def get_kpis(
+    _current_user: UserResponse = Depends(get_current_user),
+):
     """KPIs generales de Nexova Solutions."""
     return {
         "company": COMPANY_INFO,
@@ -66,7 +71,9 @@ def get_kpis():
 
 
 @router.get("/staff")
-def get_staff_distribution():
+def get_staff_distribution(
+    _current_user: UserResponse = Depends(get_current_user),
+):
     """Distribución de personal por departamento."""
     return {
         "total": COMPANY_INFO["total_employees"],
@@ -75,6 +82,8 @@ def get_staff_distribution():
 
 
 @router.get("/revenue")
-def get_revenue():
+def get_revenue(
+    _current_user: UserResponse = Depends(get_current_user),
+):
     """Métricas de facturación."""
     return BUSINESS_METRICS["revenue"]

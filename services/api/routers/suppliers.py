@@ -2,7 +2,10 @@
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from auth.dependencies import RoleChecker, get_current_user
+from auth.models import UserResponse, UserRole
 
 from database import get_database
 from models import (
@@ -38,7 +41,10 @@ def _find_supplier(db, supplier_id: int) -> dict:
 
 
 @router.post("/", response_model=SupplierResponse, status_code=status.HTTP_201_CREATED)
-def create_supplier(supplier_input: SupplierInput) -> SupplierResponse:
+def create_supplier(
+    supplier_input: SupplierInput,
+    _current_user: UserResponse = Depends(get_current_user),
+) -> SupplierResponse:
     """Create a supplier after Pydantic validates its complete input."""
     supplier = Supplier.model_validate(supplier_input.model_dump())
     with get_database() as db:
@@ -50,6 +56,7 @@ def create_supplier(supplier_input: SupplierInput) -> SupplierResponse:
 def list_suppliers(
     country: SupplierCountry | None = None,
     category: SupplierCategory | None = None,
+    _current_user: UserResponse = Depends(get_current_user),
 ) -> list[SupplierResponse]:
     """List suppliers, optionally filtered by country and/or category."""
     with get_database() as db:
@@ -66,7 +73,10 @@ def list_suppliers(
 
 
 @router.get("/{supplier_id}", response_model=SupplierResponse)
-def get_supplier(supplier_id: int) -> SupplierResponse:
+def get_supplier(
+    supplier_id: int,
+    _current_user: UserResponse = Depends(get_current_user),
+) -> SupplierResponse:
     """Return a supplier by TinyDB document ID."""
     with get_database() as db:
         document = _find_supplier(db, supplier_id)
@@ -75,7 +85,10 @@ def get_supplier(supplier_id: int) -> SupplierResponse:
 
 @router.patch("/{supplier_id}/rate", response_model=SupplierResponse)
 def update_supplier_rate(
-    supplier_id: int, rate_update: SupplierRateUpdate
+    supplier_id: int,
+    rate_update: SupplierRateUpdate,
+    _current_user: UserResponse = Depends(get_current_user),
+    _perm: None = Depends(RoleChecker(UserRole.MANAGER)),
 ) -> SupplierResponse:
     """Update a positive monthly rate and record the current UTC timestamp."""
     with get_database() as db:
@@ -93,7 +106,10 @@ def update_supplier_rate(
 
 @router.patch("/{supplier_id}/status", response_model=SupplierResponse)
 def update_supplier_status(
-    supplier_id: int, status_update: SupplierStatusUpdate
+    supplier_id: int,
+    status_update: SupplierStatusUpdate,
+    _current_user: UserResponse = Depends(get_current_user),
+    _perm: None = Depends(RoleChecker(UserRole.MANAGER)),
 ) -> SupplierResponse:
     """Activate or suspend a supplier without deleting its record."""
     with get_database() as db:
@@ -105,7 +121,11 @@ def update_supplier_status(
 
 
 @router.delete("/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_supplier(supplier_id: int) -> None:
+def delete_supplier(
+    supplier_id: int,
+    _current_user: UserResponse = Depends(get_current_user),
+    _perm: None = Depends(RoleChecker(UserRole.ADMIN)),
+) -> None:
     """Delete a supplier by ID, returning 404 if it does not exist."""
     with get_database() as db:
         _find_supplier(db, supplier_id)

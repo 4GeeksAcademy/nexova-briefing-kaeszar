@@ -2,8 +2,10 @@
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
+from auth.dependencies import RoleChecker
+from auth.models import UserRole
 from database import get_database
 from models import (
     Supplier,
@@ -73,7 +75,11 @@ def get_supplier(supplier_id: int) -> SupplierResponse:
         return _supplier_response(document, supplier_id)
 
 
-@router.patch("/{supplier_id}/rate", response_model=SupplierResponse)
+@router.patch(
+    "/{supplier_id}/rate",
+    response_model=SupplierResponse,
+    dependencies=[Depends(RoleChecker(UserRole.MANAGER))],
+)
 def update_supplier_rate(
     supplier_id: int, rate_update: SupplierRateUpdate
 ) -> SupplierResponse:
@@ -91,7 +97,11 @@ def update_supplier_rate(
         return _supplier_response(updated.model_dump(), supplier_id)
 
 
-@router.patch("/{supplier_id}/status", response_model=SupplierResponse)
+@router.patch(
+    "/{supplier_id}/status",
+    response_model=SupplierResponse,
+    dependencies=[Depends(RoleChecker(UserRole.MANAGER))],
+)
 def update_supplier_status(
     supplier_id: int, status_update: SupplierStatusUpdate
 ) -> SupplierResponse:
@@ -104,7 +114,11 @@ def update_supplier_status(
         return _supplier_response(updated.model_dump(), supplier_id)
 
 
-@router.delete("/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{supplier_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(RoleChecker(UserRole.ADMIN))],
+)
 def delete_supplier(supplier_id: int) -> None:
     """Delete a supplier by ID, returning 404 if it does not exist."""
     with get_database() as db:

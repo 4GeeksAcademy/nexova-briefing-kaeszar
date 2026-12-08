@@ -9,8 +9,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def _str_or_default(key: str, default: str) -> str:
-    return os.getenv(key, default).strip()
+def _required_secret_key() -> str:
+    secret_key = os.getenv("SECRET_KEY", "").strip()
+    if not secret_key:
+        raise RuntimeError("SECRET_KEY must be configured and non-empty")
+    return secret_key
 
 
 def _int_or_default(key: str, default: int) -> int:
@@ -39,9 +42,6 @@ class Settings:
 
 settings = Settings(
     cors_origins=_cors_list(),
-    secret_key=_str_or_default(
-        "SECRET_KEY",
-        "ch4ng3-m3-pl34s3-in-p70duct10n",  # nosec — development only
-    ),
+    secret_key=_required_secret_key(),
     access_token_expire_minutes=_int_or_default("ACCESS_TOKEN_EXPIRE_MINUTES", 60),
 )

@@ -18,7 +18,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserResponse:
     """Decode the JWT and return the authenticated user (safe response).
 
     Raises ``401`` if the token is invalid, expired, or the user no longer
-    exists.
+    exists or is inactive.
     """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -35,7 +35,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserResponse:
         raise credentials_exception
 
     user = get_user(user_id)
-    if user is None:
+    if user is None or not user.is_active:
         raise credentials_exception
     return user  # type: UserResponse
 

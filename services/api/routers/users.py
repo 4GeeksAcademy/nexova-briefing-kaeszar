@@ -23,8 +23,13 @@ def register_user(payload: UserCreate) -> UserResponse:
     """Register a new user with hashed password and optional initial profile.
 
     The password is **never** stored or returned in plain text.
-    Default role is ``user`` unless explicitly provided.
+    Public registrations are restricted to the ``user`` role.
     """
+    if payload.role != UserRole.USER:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough permissions",
+        )
     try:
         return create_user(payload)
     except ValueError as exc:
@@ -35,17 +40,22 @@ def register_user(payload: UserCreate) -> UserResponse:
 
 
 @router.get("/", response_model=List[UserResponse])
-def get_users(_current_user: UserResponse = Depends(get_current_user)) -> List[UserResponse]:
-    """List all registered users.  Requires authentication."""
+def get_users(_permission: None = Depends(RoleChecker(UserRole.ADMIN))) -> List[UserResponse]:
+    """List all registered users. Requires admin access."""
     return list_users()
 
 
 @router.get("/{user_id}", response_model=UserResponse)
 def get_user(
     user_id: int,
-    _current_user: UserResponse = Depends(get_current_user),
+    current_user: UserResponse = Depends(get_current_user),
 ) -> UserResponse:
-    """Return a single user by ID.  Requires authentication."""
+    """Return a user by ID to the account owner or an admin."""
+    if current_user.id != user_id and current_user.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough permissions",
+        )
     user = get_user_by_id(user_id)
     if user is None:
         raise HTTPException(

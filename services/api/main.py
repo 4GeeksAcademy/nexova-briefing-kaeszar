@@ -3,18 +3,29 @@ Nexova Solutions — API Centralizada
 FastAPI backend que expone datos de la empresa para dashboards y agentes.
 """
 
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import settings
 from auth.dependencies import get_current_user
+from auth.service import create_missing_profiles
 from routers import auth, incidents, profiles, users
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_missing_profiles()
+    yield
+
 
 app = FastAPI(
     title="Nexova Solutions API",
     description="API centralizada para dashboards, agentes y automatizaciones de Nexova Solutions.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 # CORS — mantener los orígenes locales actuales y permitir configuración por entorno.

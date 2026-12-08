@@ -416,13 +416,26 @@ wheels = [
 ]
 
 [[package]]
+name = "libpass"
+version = "1.9.6"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "passlib" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/20/30/332dd5c9e9a010a361a34b64447f1244ba07993e46cd06f744326e5962c9/libpass-1.9.6.tar.gz", hash = "sha256:11e348b81699354b2bf04675d5e044682ead3fe0da50fa642abc141adce5493b", size = 1423, upload-time = "2026-12-03T08:34:55.518Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/45/4a/20a8e65cc554345e276e895956ef5ecb02973a58196819b3bc43372fcc85/libpass-1.9.6-py3-none-any.whl", hash = "sha256:614f7711773cb7f1ccdb1089989be0096dcb1f18901c46cdee74d2d0a9f8aad8", size = 1443, upload-time = "2026-12-03T08:34:54.597Z" },
+]
+
+[[package]]
 name = "nexova-api"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "bcrypt" },
     { name = "fastapi" },
+    { name = "libpass" },
     { name = "nexova-incidents" },
-    { name = "passlib", extra = ["bcrypt"] },
     { name = "pydantic" },
     { name = "python-jose", extra = ["cryptography"] },
     { name = "python-multipart" },
@@ -432,9 +445,10 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "bcrypt", specifier = ">=4.0" },
     { name = "fastapi", specifier = ">=0.115.0" },
+    { name = "libpass", specifier = ">=1.9.6" },
     { name = "nexova-incidents", editable = "../../packages/shared/python" },
-    { name = "passlib", extras = ["bcrypt"], specifier = ">=1.9.6" },
     { name = "pydantic", specifier = ">=2.0.0" },
     { name = "python-jose", extras = ["cryptography"], specifier = ">=3.5.0" },
     { name = "python-multipart", specifier = ">=0.0.9" },
@@ -466,11 +480,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/72/38/fed8eb065647a00f8bc603f6e55425776760a199a01e86672005da72bf10/passlib-1.9.6.tar.gz", hash = "sha256:f9d440ac69d82781df69bc231b1f48b09f8578766c3baed45d2eb734ae320b46", size = 769955, upload-time = "2026-12-03T07:29:14.367Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/58/ad/cf298368ab5746a49777b1e398010302fd9f360cd542ac74f4ed7e7fedcd/passlib-1.9.6-py3-none-any.whl", hash = "sha256:6eb8d453f04020d45c0e3c8004e9a9d3ee3a95a20a4f228cd0ad4ef8f4f04084", size = 307305, upload-time = "2026-12-03T07:29:13.142Z" },
-]
-
-[package.optional-dependencies]
-bcrypt = [
-    { name = "bcrypt" },
 ]
 
 [[package]]

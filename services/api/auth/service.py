@@ -159,6 +159,17 @@ def delete_user(user_id: int) -> bool:
 # ── Profile helpers (shared with other auth modules) ─────────────────────────
 
 
+def create_missing_profiles() -> None:
+    """Create empty profiles for existing users that do not have one."""
+    users = get_users_table()
+    profiles = get_profiles_table()
+    existing_user_ids = {profile["user_id"] for profile in profiles.all()}
+    for user in users.all():
+        if user.doc_id not in existing_user_ids:
+            profile = Profile(user_id=user.doc_id)
+            profiles.insert(profile.model_dump(mode="json"))
+
+
 def get_profile_by_user_id(user_id: int) -> Optional[ProfileResponse]:
     """Return the profile linked to *user_id*, or ``None``."""
     profiles = get_profiles_table()

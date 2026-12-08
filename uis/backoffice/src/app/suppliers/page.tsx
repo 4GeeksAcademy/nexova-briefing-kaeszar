@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { fetchProtectedApi } from "../../nexova-api";
 
 type Supplier = {
   id: number;
@@ -70,7 +71,7 @@ export default function SuppliersPage() {
     if (country) params.set("country", country);
     if (category) params.set("category", category);
     try {
-      const response = await fetch(`${API_URL}?${params.toString()}`, { cache: "no-store" });
+      const response = await fetchProtectedApi(`${API_URL}?${params.toString()}`, { cache: "no-store" });
       if (!response.ok) throw new Error(await readError(response));
       setSuppliers(await response.json());
     } catch (cause) {
@@ -102,7 +103,7 @@ export default function SuppliersPage() {
       notes: String(form.get("notes") ?? "").trim() || null,
     };
     try {
-      const response = await fetch(API_URL, {
+      const response = await fetchProtectedApi(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(supplier),
@@ -125,7 +126,7 @@ export default function SuppliersPage() {
     }
     setError("");
     try {
-      const response = await fetch(`${API_URL}${supplier.id}/rate`, {
+      const response = await fetchProtectedApi(`${API_URL}${supplier.id}/rate`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ monthly_rate: nextRate }),
@@ -143,7 +144,7 @@ export default function SuppliersPage() {
     setError("");
     const nextStatus = supplier.status === "active" ? "suspended" : "active";
     try {
-      const response = await fetch(`${API_URL}${supplier.id}/status`, {
+      const response = await fetchProtectedApi(`${API_URL}${supplier.id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { fetchProtectedApi } from "./nexova-api";
 
 type CurrentUser = {
   id: number;
@@ -11,10 +11,8 @@ type CurrentUser = {
 };
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_NEXOVA_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
-const TOKEN_KEY = "nexova_access_token";
 
 export default function AccountProfile() {
-  const router = useRouter();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -27,21 +25,11 @@ export default function AccountProfile() {
   useEffect(() => {
     let active = true;
     async function loadProfile() {
-      const token = window.localStorage.getItem(TOKEN_KEY);
-      if (!token) {
-        router.replace("/login");
-        return;
-      }
       try {
-        const response = await fetch(`${API_BASE_URL}/auth/me`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const response = await fetchProtectedApi(`${API_BASE_URL}/auth/me`, {
           cache: "no-store",
         });
         if (!response.ok) {
-          if (response.status === 401) {
-            router.replace("/login");
-            return;
-          }
           const payload = await response.json().catch(() => null);
           throw new Error(typeof payload?.detail === "string" ? payload.detail : `No se pudo cargar el perfil (${response.status}).`);
         }
@@ -68,16 +56,10 @@ export default function AccountProfile() {
     setError("");
     setNotice("");
     setIsSaving(true);
-    const token = window.localStorage.getItem(TOKEN_KEY);
-    if (!token) {
-      setError("Tu sesión no está disponible. Inicia sesión de nuevo.");
-      setIsSaving(false);
-      return;
-    }
     try {
-      const response = await fetch(`${API_BASE_URL}/profiles/${user.id}`, {
+      const response = await fetchProtectedApi(`${API_BASE_URL}/profiles/${user.id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim() || null, phone: phone.trim() || null, address: address.trim() || null }),
       });
       if (!response.ok) {

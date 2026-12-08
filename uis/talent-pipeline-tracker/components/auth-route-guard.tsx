@@ -2,9 +2,9 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { fetchProtectedNexovaApi } from "@/lib/nexova-api";
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_NEXOVA_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
-const TOKEN_KEY = "nexova_access_token";
 const PUBLIC_PATHS = new Set(["/login", "/register"]);
 
 type GuardState = "checking" | "authenticated" | "unavailable";
@@ -23,26 +23,14 @@ export default function AuthRouteGuard({ children }: { children: ReactNode }) {
     let active = true;
     async function verifySession() {
       setState("checking");
-      const token = window.localStorage.getItem(TOKEN_KEY);
-      if (!token) {
-        router.replace("/login");
-        return;
-      }
-
       try {
-        const response = await fetch(`${API_BASE_URL}/auth/me`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const response = await fetchProtectedNexovaApi(`${API_BASE_URL}/auth/me`, {
           cache: "no-store",
         });
         if (!active) return;
         if (response.ok) {
           setVerifiedPath(pathname);
           setState("authenticated");
-          return;
-        }
-        if (response.status === 401 || response.status === 403) {
-          window.localStorage.removeItem(TOKEN_KEY);
-          router.replace("/login");
           return;
         }
         setState("unavailable");

@@ -1,9 +1,7 @@
 """JWT token creation and decoding for the Nexova API.
 
 Uses the ``python-jose`` library with HS256 symmetric signing.
-The shared secret, algorithm and expiry window are read from the application
-settings (which fall back to a default secret for local development — **never**
-use the default in a deployed environment).
+The signing secret and expiry window are read from the application settings.
 """
 
 from datetime import datetime, timedelta, timezone

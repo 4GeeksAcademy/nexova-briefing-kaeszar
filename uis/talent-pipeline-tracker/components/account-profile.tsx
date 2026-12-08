@@ -57,7 +57,7 @@ export default function AccountProfile() {
     setNotice("");
     setIsSaving(true);
     try {
-      const response = await fetchProtectedNexovaApi(`${API_BASE_URL}/profiles/${user.id}`, {
+      const response = await fetchProtectedNexovaApi(`${API_BASE_URL}/profiles/me`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim() || null, phone: phone.trim() || null, address: address.trim() || null }),

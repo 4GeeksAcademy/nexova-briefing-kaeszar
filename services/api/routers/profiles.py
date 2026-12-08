@@ -9,6 +9,20 @@ from auth.service import get_profile_by_user_id, get_user, upsert_profile
 router = APIRouter()
 
 
+@router.put("/me", response_model=ProfileResponse)
+def update_my_profile(
+    payload: ProfileUpdate,
+    current_user: UserResponse = Depends(get_current_user),
+) -> ProfileResponse:
+    """Update the profile linked to the authenticated user."""
+    existing = get_profile_by_user_id(current_user.id)
+    fields = {"name": None, "phone": None, "address": None}
+    if existing is not None:
+        fields.update(existing.model_dump(include=set(fields)))
+    fields.update(payload.model_dump(exclude_unset=True))
+    return upsert_profile(user_id=current_user.id, **fields)
+
+
 @router.get("/{user_id}", response_model=ProfileResponse)
 def get_profile(
     user_id: int,

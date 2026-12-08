@@ -36,7 +36,7 @@ def _profile_to_response(doc: dict, doc_id: int) -> ProfileResponse:
 
 
 def create_user(payload: UserCreate) -> UserResponse:
-    """Create a user (with hashed password) and an optional linked profile.
+    """Create a user (with hashed password) and a linked profile.
 
     Returns the created user (response-safe).  Raises ``ValueError`` if the
     email is already taken.
@@ -60,15 +60,13 @@ def create_user(payload: UserCreate) -> UserResponse:
     )
     user_doc_id = users.insert(user.model_dump(mode="json"))
 
-    # Create the linked profile if any optional fields were provided.
-    if payload.name or payload.phone or payload.address:
-        profile = Profile(
-            user_id=user_doc_id,
-            name=payload.name,
-            phone=payload.phone,
-            address=payload.address,
-        )
-        profiles.insert(profile.model_dump(mode="json"))
+    profile = Profile(
+        user_id=user_doc_id,
+        name=payload.name,
+        phone=payload.phone,
+        address=payload.address,
+    )
+    profiles.insert(profile.model_dump(mode="json"))
 
     return _user_to_response(user.model_dump(), user_doc_id)
 
@@ -172,7 +170,9 @@ def get_profile_by_user_id(user_id: int) -> Optional[ProfileResponse]:
     return _profile_to_response(doc, doc.doc_id)
 
 
-def upsert_profile(user_id: int, name: str, phone: str, address: str) -> ProfileResponse:
+def upsert_profile(
+    user_id: int, name: Optional[str], phone: Optional[str], address: Optional[str]
+) -> ProfileResponse:
     """Create or update the profile for *user_id*.
 
     Returns the persisted profile.

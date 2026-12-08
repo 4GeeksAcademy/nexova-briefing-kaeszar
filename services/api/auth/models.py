@@ -94,6 +94,16 @@ class ProfileResponse(BaseModel):
     address: Optional[str] = None
 
 
+class ProfileUpdate(BaseModel):
+    """Profile fields accepted for updates."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Optional[str] = Field(default=None, max_length=120)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    address: Optional[str] = Field(default=None, max_length=250)
+
+
 class LoginRequest(BaseModel):
     """Login credentials payload."""
 

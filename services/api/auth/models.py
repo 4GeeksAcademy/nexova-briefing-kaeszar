@@ -92,3 +92,25 @@ class ProfileResponse(BaseModel):
     name: Optional[str] = None
     phone: Optional[str] = None
     address: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    """Login credentials payload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(..., min_length=1)
+    password: str = Field(..., min_length=1)
+
+
+class Token(BaseModel):
+    """Signed access token."""
+
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserWithProfile(UserResponse):
+    """Authenticated user and linked profile."""
+
+    profile: Optional[ProfileResponse] = None

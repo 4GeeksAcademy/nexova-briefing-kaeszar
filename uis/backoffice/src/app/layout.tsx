@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AuthRouteGuard from "../auth-route-guard";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,6 +15,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className="bg-neutral-50 text-neutral-900 antialiased">
+        <AuthRouteGuard>
         <div className="flex min-h-screen">
           {/* Sidebar */}
           <aside className="w-64 bg-primary-900 text-white flex flex-col">
@@ -51,6 +53,7 @@ export default function RootLayout({
           {/* Main content */}
           <main className="flex-1 p-8">{children}</main>
         </div>
+        </AuthRouteGuard>
       </body>
     </html>
   );

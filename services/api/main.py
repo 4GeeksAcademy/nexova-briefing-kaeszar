@@ -3,11 +3,12 @@ Nexova Solutions — API Centralizada
 FastAPI backend que expone datos de la empresa para dashboards y agentes.
 """
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import settings
+from auth.dependencies import get_current_user
 from routers import auth, incidents, users
 
 app = FastAPI(
@@ -28,7 +29,12 @@ app.add_middleware(
 # Registrar la API versionada desde un único punto.
 app.include_router(api_router, prefix="/api/v1")
 # Keep the incident-analysis routes at the requested unversioned paths.
-app.include_router(incidents.router, prefix="/api/incidents", tags=["Incidents"])
+app.include_router(
+    incidents.router,
+    prefix="/api/incidents",
+    tags=["Incidents"],
+    dependencies=[Depends(get_current_user)],
+)
 
 # ── Authentication & user management ──────────────────────────────────────
 app.include_router(auth.router, prefix="/auth", tags=["Auth"])

@@ -31,15 +31,27 @@ uis/backoffice/
 └── README.md
 ```
 
-## Cómo ejecutar
+## Ejecutar las interfaces
+
+Ejecuta cada servicio en una terminal independiente, desde la raíz del repositorio. La API es necesaria para login/registro, perfil, incidencias y proveedores; website, backoffice y tracker son procesos Next.js separados.
+
+| Interfaz/servicio       | Comandos desde la raíz                                                                                        | URL local                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| API Nexova (FastAPI)    | `cd services/api`<br>`uv sync` (primera vez)<br>`uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000` | API: `http://localhost:8000`<br>Swagger: `http://localhost:8000/docs` |
+| Website público         | `cd uis/website`<br>`npm install` (primera vez)<br>`npm run dev -- --port 3002`                               | `http://localhost:3002`                                               |
+| Backoffice              | `cd uis/backoffice`<br>`npm install` (primera vez)<br>`npm run dev`                                           | `http://localhost:3001`                                               |
+| Talent Pipeline Tracker | `cd uis/talent-pipeline-tracker`<br>`npm install` (primera vez)<br>`npm run dev`                              | `http://localhost:3000`                                               |
+
+El puerto 3002 para el website permite ejecutar las tres interfaces en paralelo; el Tracker usa el puerto 3000 y el Backoffice el 3001.
+
+### URL de autenticación y perfil
+
+En entorno local, Backoffice y Tracker usan por defecto `http://localhost:8000` para los endpoints Nexova. Si la API está en otra dirección, establece `NEXT_PUBLIC_NEXOVA_API_URL` antes de iniciar cada frontend (o en su `.env.local`) y permite el origen del frontend mediante `CORS_ORIGINS` en la API. Reinicia los procesos después de cambiar estas variables.
 
 ```bash
-cd uis/backoffice
-npm install
-npm run dev
+# Ejemplo desde la carpeta del frontend
+NEXT_PUBLIC_NEXOVA_API_URL="https://<host-de-la-api>" npm run dev
 ```
-
-Abre `http://localhost:3001`
 
 ## Directorio de proveedores
 

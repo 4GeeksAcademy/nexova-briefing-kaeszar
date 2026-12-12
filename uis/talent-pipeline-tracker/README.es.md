@@ -7,30 +7,60 @@ Aplicación web para consultar y gestionar candidaturas dentro del proceso de se
 - Node.js y npm.
 - Acceso a la API de candidaturas. Si no se configura una URL propia, la aplicación usa `https://playground.4geeks.com/tracker/api/v1`.
 
-## Configuración y ejecución
+## Ejecutar las interfaces
 
-Desde esta carpeta (`uis/talent-pipeline-tracker`):
+Ejecuta cada servicio en una terminal independiente, desde la raíz del repositorio.
 
-```bash
-npm install
-cp .env.example .env.local
-```
-
-Si la API está en otra URL, configura `NEXT_PUBLIC_API_URL` en `.env.local`, por ejemplo:
-
-```dotenv
-NEXT_PUBLIC_API_URL=https://playground.4geeks.com/tracker/api/v1
-```
-
-No publiques `.env.local` ni incluyas credenciales o datos personales en el repositorio.
-
-Inicia el servidor de desarrollo:
+**API Nexova (necesaria para login, registro y perfil):**
 
 ```bash
+cd services/api
+uv sync  # solo la primera vez
+uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+**Talent Pipeline Tracker:**
+
+```bash
+cd uis/talent-pipeline-tracker
+npm install  # solo la primera vez
 npm run dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000). Para comprobar una compilación de producción y ejecutarla localmente:
+| Interfaz/servicio           | URL local                                      | Uso                                          |
+| --------------------------- | ---------------------------------------------- | -------------------------------------------- |
+| Talent Pipeline Tracker     | `http://localhost:3000`                        | Pipeline y gestión de candidaturas           |
+| Backoffice                  | `http://localhost:3001`                        | Gestión interna Nexova                       |
+| Website público             | `http://localhost:3002`                        | Web corporativa pública                      |
+| API Nexova                  | `http://localhost:8000`                        | Autenticación y perfiles; Swagger en `/docs` |
+| API externa de candidaturas | `https://playground.4geeks.com/tracker/api/v1` | Fuente por defecto de datos del pipeline     |
+
+Para ejecutar las otras interfaces en paralelo, usa terminales adicionales:
+
+```bash
+# Website público
+cd uis/website
+npm install  # solo la primera vez
+npm run dev -- --port 3002
+```
+
+```bash
+# Backoffice
+cd uis/backoffice
+npm install  # solo la primera vez
+npm run dev
+```
+
+La API externa de candidaturas y la API de autenticación/perfil Nexova son servicios separados. Configura las variables en `.env.local` si necesitas cambiar sus URLs:
+
+```dotenv
+NEXT_PUBLIC_API_URL=https://playground.4geeks.com/tracker/api/v1
+NEXT_PUBLIC_NEXOVA_API_URL=http://localhost:8000
+```
+
+`NEXT_PUBLIC_API_URL` configura candidaturas; `NEXT_PUBLIC_NEXOVA_API_URL` configura login, registro y perfil. No publiques `.env.local` ni incluyas credenciales o datos personales en el repositorio. Reinicia Next.js después de modificar variables de entorno. Si la API Nexova tiene otro host, permite el origen del Tracker en `CORS_ORIGINS`.
+
+Para comprobar una compilación de producción y ejecutarla localmente:
 
 ```bash
 npm run lint

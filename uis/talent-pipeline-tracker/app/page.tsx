@@ -29,8 +29,14 @@ export default async function HomePage() {
             Consulta las candidaturas y su estado actual en el proceso de selección.
           </p>
           <Link
+            href="/account/profile"
+            className="mt-5 inline-flex rounded-lg border border-teal-800 px-5 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+          >
+            Mi perfil
+          </Link>
+          <Link
             href="/candidates/new"
-            className="mt-5 inline-flex rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+            className="ml-3 mt-5 inline-flex rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
           >
             Registrar candidatura
           </Link>

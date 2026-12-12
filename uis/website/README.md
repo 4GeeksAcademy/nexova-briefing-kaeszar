@@ -51,13 +51,15 @@ uis/website/
 
 ## Cómo ejecutar
 
+Desde la raíz del repositorio, el website público puede ejecutarse junto al Tracker (puerto 3000) y al Backoffice (puerto 3001) usando el puerto 3002:
+
 ```bash
 cd uis/website
 npm install
-npm run dev
+npm run dev -- --port 3002
 ```
 
-El sitio estará disponible en `http://localhost:3000`
+El sitio estará disponible en `http://localhost:3002`. Si ejecutas solo el website, puedes usar el puerto predeterminado con `npm run dev` y abrir `http://localhost:3000`. El sitio es público y no necesita la API Nexova ni autenticación.
 
 ## Formulario de aplicación
 

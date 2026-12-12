@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, DragEvent, useState } from "react";
+import { fetchProtectedApi } from "../../nexova-api";
 
 type IncidentAnalysis = {
   total_rows: number;
@@ -84,7 +85,7 @@ export default function IncidentsPage() {
     const formData = new FormData();
     formData.append("file", selectedFile);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/incidents/analyze`, {
+      const response = await fetchProtectedApi(`${API_BASE_URL}/api/incidents/analyze`, {
         method: "POST",
         body: formData,
       });
@@ -105,7 +106,7 @@ export default function IncidentsPage() {
   async function downloadResults() {
     setError(null);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/incidents/results/export`);
+      const response = await fetchProtectedApi(`${API_BASE_URL}/api/incidents/results/export`);
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
         throw new Error(payload?.detail ?? "No se pudo descargar el resumen.");

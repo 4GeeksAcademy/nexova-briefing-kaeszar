@@ -1,5 +1,16 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {};
+const apiOrigin = process.env.API_INTERNAL_URL ?? "http://api:8000";
+
+const nextConfig: NextConfig = {
+	async rewrites() {
+		return [
+			{
+				source: "/api/backend/:path*",
+				destination: `${apiOrigin}/:path*`,
+			},
+		];
+	},
+};
 
 export default nextConfig;

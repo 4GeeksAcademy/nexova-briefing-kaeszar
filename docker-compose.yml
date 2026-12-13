@@ -13,8 +13,7 @@ services:
       - ./uis/backoffice:/workspace/backoffice
       - backoffice_node_modules:/workspace/backoffice/node_modules
     environment:
-      NEXT_PUBLIC_NEXOVA_API_URL: ${NEXT_PUBLIC_NEXOVA_API_URL:?Set NEXT_PUBLIC_NEXOVA_API_URL in root .env}
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL in root .env}
+      API_INTERNAL_URL: http://api:8000
     depends_on:
       - api
     networks:

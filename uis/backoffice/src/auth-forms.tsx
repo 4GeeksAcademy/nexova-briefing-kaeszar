@@ -7,7 +7,7 @@ import { useState, type FormEvent } from "react";
 type AuthMode = "login" | "register";
 type FieldErrors = Partial<Record<"email" | "password" | "name" | "phone" | "address", string>>;
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_NEXOVA_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+const API_BASE_URL = "/api/backend";
 const TOKEN_KEY = "nexova_access_token";
 
 async function readApiError(response: Response): Promise<{ message: string; fields: FieldErrors }> {

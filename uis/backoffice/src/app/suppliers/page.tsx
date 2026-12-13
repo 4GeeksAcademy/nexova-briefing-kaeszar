@@ -17,7 +17,7 @@ type Supplier = {
   notes?: string | null;
 };
 
-const API_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1"}/suppliers/`;
+const API_URL = "/api/backend/api/v1/suppliers/";
 const CATEGORIES = [
   "job_boards",
   "ats_software",

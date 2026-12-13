@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchProtectedApi } from "./nexova-api";
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_NEXOVA_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+const API_BASE_URL = "/api/backend";
 const PUBLIC_PATHS = new Set(["/login", "/register"]);
 
 type GuardState = "checking" | "authenticated" | "unavailable";

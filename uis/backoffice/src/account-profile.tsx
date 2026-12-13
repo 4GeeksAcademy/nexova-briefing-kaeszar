@@ -10,7 +10,7 @@ type CurrentUser = {
   profile: { name: string | null; phone: string | null; address: string | null } | null;
 };
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_NEXOVA_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+const API_BASE_URL = "/api/backend";
 
 export default function AccountProfile() {
   const [user, setUser] = useState<CurrentUser | null>(null);

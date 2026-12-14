@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:22-alpine AS base
 
 WORKDIR /workspace
 
@@ -13,7 +13,21 @@ RUN cd backoffice && npm install
 COPY website ./website
 COPY backoffice ./backoffice
 COPY start.sh /start.sh
+COPY start-prod.mjs /start-prod.mjs
+
+FROM base AS development
 
 EXPOSE 3000 3001
 
 CMD ["sh", "/start.sh"]
+
+FROM base AS production
+
+ENV NODE_ENV=production
+
+RUN cd /workspace/website && npm run build \
+    && cd /workspace/backoffice && npm run build
+
+EXPOSE 3000 3001
+
+CMD ["node", "/start-prod.mjs"]

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from tinydb import TinyDB
 
 import routers.incident_manager as incident_manager
+from error_handlers import register_error_handlers
 
 
 @pytest.fixture
@@ -21,6 +22,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
 
     monkeypatch.setattr(incident_manager, "get_incidents_database", get_test_database)
     app = FastAPI()
+    register_error_handlers(app)
     app.include_router(incident_manager.router, prefix="/api/incidents")
     with TestClient(app) as test_client:
         yield test_client
@@ -95,8 +97,21 @@ def test_lifecycle_transitions_and_summary(client: TestClient) -> None:
 
 
 def test_empty_summary_has_zero_counts(client: TestClient) -> None:
+    empty_list = client.get("/api/incidents")
+    assert empty_list.status_code == 200
+    assert empty_list.json() == []
+
     response = client.get("/api/incidents/summary")
     assert response.status_code == 200
     summary = response.json()
     assert summary["total"] == 0
     assert all(count == 0 for group in summary.values() if isinstance(group, dict) for count in group.values())
+
+
+def test_invalid_query_filter_returns_field_specific_400(client: TestClient) -> None:
+    response = client.get("/api/incidents", params={"status": "unknown"})
+
+    assert response.status_code == 400
+    error = response.json()["detail"]["errors"][0]
+    assert error["field"] == "status"
+    assert error["message"]

@@ -86,6 +86,22 @@ def _raise_input_error(error: ValidationError) -> None:
     ) from error
 
 
+def _raise_invalid_json() -> None:
+    """Return a field-specific 400 response for malformed request JSON."""
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail={
+            "message": "No se pudo interpretar el cuerpo de la solicitud.",
+            "errors": [
+                {
+                    "field": "body",
+                    "message": "El cuerpo debe contener un objeto JSON válido.",
+                }
+            ],
+        },
+    )
+
+
 @router.post("", response_model=Incident, status_code=status.HTTP_201_CREATED)
 async def create_incident(request: Request) -> Incident:
     """Create an incident; FastAPI validates required fields and enum values."""
@@ -100,11 +116,8 @@ async def create_incident(request: Request) -> Incident:
         incident = Incident.model_validate(payload.model_dump())
     except ValidationError as error:
         _raise_input_error(error)
-    except (ValueError, UnicodeDecodeError) as error:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El cuerpo de la solicitud debe ser un JSON válido.",
-        ) from error
+    except (ValueError, UnicodeDecodeError):
+        _raise_invalid_json()
 
     with get_incidents_database() as database:
         incidents = database.table("incidents")
@@ -176,11 +189,8 @@ async def update_incident_status(
         payload = IncidentStatusUpdate.model_validate(body)
     except ValidationError as error:
         _raise_input_error(error)
-    except (ValueError, UnicodeDecodeError) as error:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El cuerpo de la solicitud debe ser un JSON válido.",
-        ) from error
+    except (ValueError, UnicodeDecodeError):
+        _raise_invalid_json()
 
     with get_incidents_database() as database:
         incidents = database.table("incidents")

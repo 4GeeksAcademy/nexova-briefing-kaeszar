@@ -163,6 +163,14 @@ class IncidentCreate(IncidentFields):
     """Client input for an incident; IDs and timestamps remain system-managed."""
 
 
+class IncidentStatusUpdate(BaseModel):
+    """Input payload for changing only an incident's lifecycle status."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: IncidentStatus
+
+
 class Incident(IncidentFields):
     """Incident record with a generated identifier and UTC audit timestamps."""
 

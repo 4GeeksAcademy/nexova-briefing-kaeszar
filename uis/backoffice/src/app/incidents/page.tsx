@@ -19,6 +19,14 @@ type Incident = {
   updated_at: string;
 };
 
+type IncidentSummary = {
+  total: number;
+  by_status: Record<string, number>;
+  by_category: Record<string, number>;
+  by_origin: Record<string, number>;
+  by_branch: Record<string, number>;
+};
+
 type IncidentAnalysis = {
   total_rows: number;
   valid_rows: number;
@@ -56,6 +64,15 @@ const STATUS_TRANSITIONS: Record<IncidentStatus, IncidentStatus[]> = {
   in_progress: ["resolved", "discarded"],
   resolved: [],
   discarded: [],
+};
+const SUMMARY_STATUS_LABELS: Record<string, string> = {
+  ...STATUS_LABELS,
+};
+const SUMMARY_ORIGIN_LABELS: Record<string, string> = {
+  ...ORIGIN_LABELS,
+};
+const SUMMARY_CATEGORY_LABELS: Record<string, string> = {
+  ...CATEGORY_LABELS,
 };
 
 async function readApiError(response: Response, fallback: string): Promise<string> {
@@ -112,6 +129,9 @@ export default function IncidentsPage() {
   const [incidentsError, setIncidentsError] = useState("");
   const [updatingIncidentIds, setUpdatingIncidentIds] = useState<string[]>([]);
   const [statusUpdateError, setStatusUpdateError] = useState("");
+  const [incidentSummary, setIncidentSummary] = useState<IncidentSummary | null>(null);
+  const [isLoadingSummary, setIsLoadingSummary] = useState(true);
+  const [summaryError, setSummaryError] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [analysis, setAnalysis] = useState<IncidentAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -137,6 +157,36 @@ export default function IncidentsPage() {
   useEffect(() => {
     void loadIncidents();
   }, [loadIncidents]);
+
+  const loadIncidentSummary = useCallback(async () => {
+    setIsLoadingSummary(true);
+    setSummaryError("");
+    try {
+      const response = await fetchProtectedApi(`${API_BASE_URL}/api/incidents/summary`, { cache: "no-store" });
+      if (!response.ok) throw new Error(await readApiError(response, "No se pudo cargar el resumen de incidencias"));
+      const payload: unknown = await response.json();
+      if (
+        !payload
+        || typeof payload !== "object"
+        || typeof (payload as IncidentSummary).total !== "number"
+        || !(payload as IncidentSummary).by_status
+        || !(payload as IncidentSummary).by_category
+        || !(payload as IncidentSummary).by_origin
+        || !(payload as IncidentSummary).by_branch
+      ) {
+        throw new Error("La API devolvió el resumen con un formato inesperado.");
+      }
+      setIncidentSummary(payload as IncidentSummary);
+    } catch (cause) {
+      setSummaryError(cause instanceof Error ? cause.message : "No se pudo cargar el resumen de incidencias.");
+    } finally {
+      setIsLoadingSummary(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadIncidentSummary();
+  }, [loadIncidentSummary]);
 
   const branches = useMemo(
     () => Array.from(new Set(incidents.map((incident) => incident.branch))).sort((left, right) => left.localeCompare(right, "es")),
@@ -167,6 +217,7 @@ export default function IncidentsPage() {
       if (!response.ok) throw new Error(await readApiError(response, "No se pudo actualizar el estado"));
       const updated: Incident = await response.json();
       setIncidents((current) => current.map((item) => item.id === updated.id ? updated : item));
+      void loadIncidentSummary();
     } catch (cause) {
       setIncidents((current) => current.map((item) => item.id === incident.id ? { ...item, status: previousStatus } : item));
       setStatusUpdateError(cause instanceof Error ? `${cause.message} Se ha restaurado el estado anterior.` : "No se pudo actualizar el estado. Se ha restaurado el estado anterior.");
@@ -258,6 +309,43 @@ export default function IncidentsPage() {
           Registrar incidencia
         </a>
       </header>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm" aria-labelledby="incident-summary-title">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 id="incident-summary-title" className="text-lg font-semibold text-primary-900">Resumen de incidencias</h2>
+            <p className="mt-1 text-sm text-neutral-500">Totales agrupados por estado, categoría, origen y sede.</p>
+          </div>
+          {!isLoadingSummary && summaryError && (
+            <button type="button" onClick={() => void loadIncidentSummary()} className="self-start rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50">
+              Reintentar
+            </button>
+          )}
+        </div>
+
+        {isLoadingSummary ? (
+          <div role="status" className="mt-5 flex items-center gap-3 rounded-xl bg-neutral-50 px-4 py-6 text-sm text-neutral-600">
+            <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-primary-200 border-t-primary-700" />
+            Cargando métricas…
+          </div>
+        ) : summaryError ? (
+          <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            No se pudo cargar el resumen. {summaryError} El resto del panel sigue disponible.
+          </p>
+        ) : incidentSummary ? (
+          <div className="mt-5 space-y-5" aria-live="polite">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+              <MetricCard label="Total de incidencias" value={incidentSummary.total} />
+              <SummaryMetricCard title="Por estado" values={incidentSummary.by_status} labels={SUMMARY_STATUS_LABELS} emptyLabel="Sin datos de estado." />
+              <SummaryMetricCard title="Por categoría" values={incidentSummary.by_category} labels={SUMMARY_CATEGORY_LABELS} emptyLabel="Sin datos de categoría." />
+              <SummaryMetricCard title="Por origen" values={incidentSummary.by_origin} labels={SUMMARY_ORIGIN_LABELS} emptyLabel="Sin datos de origen." />
+              <SummaryMetricCard title="Por sede" values={incidentSummary.by_branch} emptyLabel="Sin datos de sede." />
+            </div>
+          </div>
+        ) : (
+          <p className="mt-5 text-sm text-neutral-500">No hay métricas de resumen disponibles.</p>
+        )}
+      </section>
 
       <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm" aria-labelledby="incident-list-title">
         <div className="flex flex-col gap-4 border-b border-neutral-200 p-5 lg:flex-row lg:items-end lg:justify-between">
@@ -450,5 +538,36 @@ function SummaryList({ values, emptyLabel }: { values: Record<string, number>; e
         </li>
       ))}
     </ul>
+  );
+}
+
+function SummaryMetricCard({
+  title,
+  values,
+  labels = {},
+  emptyLabel,
+}: {
+  title: string;
+  values: Record<string, number>;
+  labels?: Record<string, string>;
+  emptyLabel: string;
+}) {
+  const entries = Object.entries(values);
+  return (
+    <article className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4">
+      <h3 className="text-sm font-semibold text-primary-900">{title}</h3>
+      {entries.length === 0 ? (
+        <p className="mt-3 text-xs text-neutral-500">{emptyLabel}</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-neutral-200">
+          {entries.map(([key, value]) => (
+            <li key={key} className="flex justify-between gap-2 py-2 text-xs">
+              <span className="break-words text-neutral-600">{labels[key] ?? key}</span>
+              <span className="shrink-0 font-semibold text-neutral-900">{value}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
   );
 }

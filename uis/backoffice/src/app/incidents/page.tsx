@@ -134,6 +134,9 @@ export default function IncidentsPage() {
           Carga un CSV para validar sus registros y obtener métricas agregadas. El archivo se procesa en memoria;
           no se muestran ni se exportan datos personales de las incidencias.
         </p>
+        <a href="/incidents/new" className="mt-5 inline-flex rounded-lg bg-primary-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-800">
+          Registrar incidencia
+        </a>
       </header>
 
       <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm" aria-labelledby="upload-title">

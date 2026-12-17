@@ -24,6 +24,7 @@ export default function BackofficeShell({ children }: { children: ReactNode }) {
           <a href="/departments" className="block rounded-lg px-3 py-2 text-sm text-primary-200 hover:bg-primary-800">Departamentos</a>
           <a href="/kpis" className="block rounded-lg px-3 py-2 text-sm text-primary-200 hover:bg-primary-800">KPIs</a>
           <a href="/incidents" className="block rounded-lg px-3 py-2 text-sm text-primary-200 hover:bg-primary-800">Incidencias</a>
+          <a href="/incidents/new" className="block rounded-lg px-3 py-2 pl-6 text-sm text-primary-200 hover:bg-primary-800">Registrar incidencia</a>
           <a href="/suppliers" className="block rounded-lg px-3 py-2 text-sm text-primary-200 hover:bg-primary-800">Proveedores</a>
           <a href="/account/profile" className="block rounded-lg px-3 py-2 text-sm text-primary-200 hover:bg-primary-800">Mi perfil</a>
         </nav>

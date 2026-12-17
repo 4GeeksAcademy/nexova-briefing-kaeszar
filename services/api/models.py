@@ -3,8 +3,16 @@
 from datetime import date, datetime, timezone
 from enum import Enum
 from typing import Annotated
+from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 
 class SupplierCountry(str, Enum):
@@ -108,3 +116,71 @@ class SupplierStatusUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: SupplierStatus
+
+
+class IncidentCategory(str, Enum):
+    """Incident categories accepted by the historical incident dataset."""
+
+    ACCESS = "ACCESS"
+    BILLING = "BILLING"
+    COMPLAINT = "COMPLAINT"
+    HR_QUERY = "HR_QUERY"
+    TECHNICAL = "TECHNICAL"
+
+
+class IncidentStatus(str, Enum):
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    RESOLVED = "resolved"
+    DISCARDED = "discarded"
+
+
+class IncidentOrigin(str, Enum):
+    CUSTOMER = "customer"
+    BRANCH = "branch"
+    INTERNAL = "internal"
+
+
+NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class IncidentFields(BaseModel):
+    """Fields supplied when creating an incident, with domain constraints."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: NonEmptyText
+    description: NonEmptyText
+    category: IncidentCategory
+    status: IncidentStatus = IncidentStatus.OPEN
+    origin: IncidentOrigin
+    branch: NonEmptyText = Field(
+        description="Reporting/managing office; use 'central' when no branch applies"
+    )
+
+
+class IncidentCreate(IncidentFields):
+    """Client input for an incident; IDs and timestamps remain system-managed."""
+
+
+class IncidentStatusUpdate(BaseModel):
+    """Input payload for changing only an incident's lifecycle status."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: IncidentStatus
+
+
+class Incident(IncidentFields):
+    """Incident record with a generated identifier and UTC audit timestamps."""
+
+    id: UUID = Field(default_factory=uuid4)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @field_validator("created_at", "updated_at")
+    @classmethod
+    def require_timezone_aware_timestamps(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Incident timestamps must include a timezone")
+        return value

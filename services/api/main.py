@@ -12,7 +12,8 @@ from app.api.router import api_router
 from app.core.config import settings
 from auth.dependencies import get_current_user
 from auth.service import create_missing_profiles
-from routers import auth, incidents, profiles, users
+from error_handlers import register_error_handlers
+from routers import auth, incident_manager, incidents, profiles, users
 
 
 @asynccontextmanager
@@ -27,6 +28,7 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+register_error_handlers(app)
 
 # CORS — mantener los orígenes locales actuales y permitir configuración por entorno.
 app.add_middleware(
@@ -44,6 +46,12 @@ app.include_router(
     incidents.router,
     prefix="/api/incidents",
     tags=["Incidents"],
+    dependencies=[Depends(get_current_user)],
+)
+app.include_router(
+    incident_manager.router,
+    prefix="/api/incidents",
+    tags=["Incident management"],
     dependencies=[Depends(get_current_user)],
 )
 

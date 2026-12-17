@@ -23,7 +23,7 @@ dependencies = [
 seed = "seed:main"
 
 [tool.setuptools]
-py-modules = ["main", "models", "seed"]
+py-modules = ["main", "models", "seed", "error_handlers"]
 packages = ["app", "app.api", "app.core", "routers", "auth"]
 
 [tool.uv.sources]

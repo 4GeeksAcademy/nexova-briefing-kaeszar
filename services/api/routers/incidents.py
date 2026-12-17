@@ -44,7 +44,18 @@ async def analyze_incidents(file: UploadFile = File(...)) -> dict[str, object]:
             detail="No se pudo leer el CSV como UTF-8. Guárdalo con codificación UTF-8 e inténtalo de nuevo.",
         ) from error
     except (csv.Error, ValueError) as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "No se pudo validar el archivo CSV. Revisa su estructura e inténtalo de nuevo.",
+                "errors": [
+                    {
+                        "field": "file",
+                        "message": "El archivo CSV tiene encabezados o contenido con formato no válido.",
+                    }
+                ],
+            },
+        ) from error
 
     export_content = summary_as_csv(metrics)
     with _export_lock:

@@ -1,0 +1,46 @@
+services:
+  interfaces:
+    build:
+      context: ./uis
+      dockerfile: Dockerfile
+    command: ["sh", "/start.sh"]
+    ports:
+      - "3000:3000"
+      - "3001:3001"
+    volumes:
+      - ./uis/website:/workspace/website
+      - website_node_modules:/workspace/website/node_modules
+      - ./uis/backoffice:/workspace/backoffice
+      - backoffice_node_modules:/workspace/backoffice/node_modules
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      - api
+    networks:
+      - nexova-network
+
+  api:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+    command: ["uvicorn", "main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./services/api:/app/services/api
+      - ./packages/shared/python:/app/packages/shared/python
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in root .env}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS in root .env}
+    networks:
+      - nexova-network
+
+networks:
+  nexova-network:
+    name: nexova-network
+    driver: bridge
+
+volumes:
+  website_node_modules:
+  backoffice_node_modules:

@@ -1,0 +1,44 @@
+services:
+  interfaces:
+    build:
+      context: ./uis
+      dockerfile: Dockerfile
+      target: production
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3001:3001"
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      - api
+    networks:
+      - nexova-network
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      target: production
+    expose:
+      - "8000"
+    env_file:
+      - .env
+    environment:
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      SUPPLIERS_DB_PATH: /data/suppliers.json
+      AUTH_DB_PATH: /data/auth.json
+    volumes:
+      - api_data:/data
+    networks:
+      - nexova-network
+    restart: unless-stopped
+
+networks:
+  nexova-network:
+    name: nexova-network
+    driver: bridge
+
+volumes:
+  api_data:

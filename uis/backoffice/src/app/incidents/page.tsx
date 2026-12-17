@@ -15,7 +15,7 @@ type IncidentAnalysis = {
   average_closed_satisfaction: number | null;
 };
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+const API_BASE_URL = "/api/backend";
 
 const ISSUE_LABELS: Record<string, string> = {
   "missing_required_field:ticket_id": "Falta el identificador del ticket.",

@@ -111,7 +111,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
       window.localStorage.setItem(TOKEN_KEY, tokenResponse.access_token);
       router.replace("/");
       router.refresh();
-    } catch (cause) {
+    } catch {
       setFormError("No se pudo completar la solicitud. Comprueba tu conexión e inténtalo de nuevo.");
     } finally {
       setIsSubmitting(false);

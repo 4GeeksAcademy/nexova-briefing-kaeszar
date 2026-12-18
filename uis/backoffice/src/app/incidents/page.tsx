@@ -142,15 +142,13 @@ export default function IncidentsPage() {
   const [isDragging, setIsDragging] = useState(false);
 
   const loadIncidents = useCallback(async () => {
-    setIsLoadingIncidents(true);
-    setIncidentsError("");
     try {
       const response = await fetchProtectedApi(`${API_BASE_URL}/api/incidents`, { cache: "no-store" });
       if (!response.ok) throw new Error(await readApiError(response, "No se pudieron cargar las incidencias"));
       const payload: unknown = await response.json();
       if (!Array.isArray(payload)) throw new Error("La API devolvió una lista de incidencias con un formato inesperado.");
       setIncidents(payload as Incident[]);
-    } catch (cause) {
+    } catch {
       setIncidentsError("No se pudieron cargar las incidencias. Comprueba la conexión e inténtalo de nuevo.");
     } finally {
       setIsLoadingIncidents(false);
@@ -158,12 +156,10 @@ export default function IncidentsPage() {
   }, []);
 
   useEffect(() => {
-    void loadIncidents();
+    void Promise.resolve().then(loadIncidents);
   }, [loadIncidents]);
 
   const loadIncidentSummary = useCallback(async () => {
-    setIsLoadingSummary(true);
-    setSummaryError("");
     try {
       const response = await fetchProtectedApi(`${API_BASE_URL}/api/incidents/summary`, { cache: "no-store" });
       if (!response.ok) throw new Error(await readApiError(response, "No se pudo cargar el resumen de incidencias"));
@@ -180,7 +176,7 @@ export default function IncidentsPage() {
         throw new Error("La API devolvió el resumen con un formato inesperado.");
       }
       setIncidentSummary(payload as IncidentSummary);
-    } catch (cause) {
+    } catch {
       setSummaryError("No se pudo cargar el resumen de incidencias. Inténtalo de nuevo.");
     } finally {
       setIsLoadingSummary(false);
@@ -188,8 +184,20 @@ export default function IncidentsPage() {
   }, []);
 
   useEffect(() => {
-    void loadIncidentSummary();
+    void Promise.resolve().then(loadIncidentSummary);
   }, [loadIncidentSummary]);
+
+  function retryLoadIncidents() {
+    setIsLoadingIncidents(true);
+    setIncidentsError("");
+    void loadIncidents();
+  }
+
+  function retryLoadIncidentSummary() {
+    setIsLoadingSummary(true);
+    setSummaryError("");
+    void loadIncidentSummary();
+  }
 
   const branches = useMemo(
     () => Array.from(new Set(incidents.map((incident) => incident.branch))).sort((left, right) => left.localeCompare(right, "es")),
@@ -220,8 +228,8 @@ export default function IncidentsPage() {
       if (!response.ok) throw new Error(await readApiError(response, "No se pudo actualizar el estado"));
       const updated: Incident = await response.json();
       setIncidents((current) => current.map((item) => item.id === updated.id ? updated : item));
-      void loadIncidentSummary();
-    } catch (cause) {
+      retryLoadIncidentSummary();
+    } catch {
       setIncidents((current) => current.map((item) => item.id === incident.id ? { ...item, status: previousStatus } : item));
       setStatusUpdateError("No se pudo actualizar el estado. Se ha restaurado el estado anterior. Inténtalo de nuevo.");
     } finally {
@@ -271,7 +279,7 @@ export default function IncidentsPage() {
       }
       if (!payload || typeof payload !== "object") throw new Error("La respuesta no tiene un formato válido. Inténtalo de nuevo.");
       setAnalysis(payload as IncidentAnalysis);
-    } catch (cause) {
+    } catch {
       setError("No se pudo analizar el archivo. Comprueba la conexión e inténtalo de nuevo.");
     } finally {
       setIsLoading(false);
@@ -284,7 +292,6 @@ export default function IncidentsPage() {
     try {
       const response = await fetchProtectedApi(`${API_BASE_URL}/api/incidents/results/export`);
       if (!response.ok) {
-        const payload = await response.json().catch(() => null);
         throw new Error("No se pudo descargar el resumen. Inténtalo de nuevo.");
       }
       const blob = await response.blob();
@@ -296,7 +303,7 @@ export default function IncidentsPage() {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-    } catch (cause) {
+    } catch {
       setError("No se pudo descargar el resumen. Inténtalo de nuevo.");
     } finally {
       setIsDownloading(false);
@@ -323,7 +330,7 @@ export default function IncidentsPage() {
             <p className="mt-1 text-sm text-neutral-500">Totales agrupados por estado, categoría, origen y sede.</p>
           </div>
           {!isLoadingSummary && summaryError && (
-            <button type="button" onClick={() => void loadIncidentSummary()} className="self-start rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50">
+            <button type="button" onClick={retryLoadIncidentSummary} className="self-start rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50">
               Reintentar
             </button>
           )}
@@ -337,7 +344,7 @@ export default function IncidentsPage() {
         ) : summaryError ? (
           <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             {summaryError} El resto del panel sigue disponible.
-            <button type="button" onClick={() => void loadIncidentSummary()} className="ml-2 font-semibold underline">Reintentar</button>
+            <button type="button" onClick={retryLoadIncidentSummary} className="ml-2 font-semibold underline">Reintentar</button>
           </p>
         ) : incidentSummary ? (
           <div className="mt-5 space-y-5" aria-live="polite">
@@ -388,7 +395,7 @@ export default function IncidentsPage() {
         {incidentsError && (
           <div role="alert" className="m-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between">
             <p>{incidentsError}</p>
-            <button type="button" onClick={() => void loadIncidents()} disabled={isLoadingIncidents} className="shrink-0 rounded-lg border border-red-300 px-3 py-2 font-semibold hover:bg-red-100 disabled:opacity-60">
+            <button type="button" onClick={retryLoadIncidents} disabled={isLoadingIncidents} className="shrink-0 rounded-lg border border-red-300 px-3 py-2 font-semibold hover:bg-red-100 disabled:opacity-60">
               {isLoadingIncidents ? "Reintentando…" : "Reintentar"}
             </button>
           </div>

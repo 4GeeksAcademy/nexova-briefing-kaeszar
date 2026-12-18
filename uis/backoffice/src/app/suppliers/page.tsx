@@ -68,9 +68,6 @@ export default function SuppliersPage() {
   const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
 
   const loadSuppliers = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    setLoadError(false);
     const params = new URLSearchParams();
     if (country) params.set("country", country);
     if (category) params.set("category", category);
@@ -92,8 +89,15 @@ export default function SuppliersPage() {
   }, [country, category]);
 
   useEffect(() => {
-    void loadSuppliers();
+    void Promise.resolve().then(loadSuppliers);
   }, [loadSuppliers]);
+
+  function retryLoadSuppliers() {
+    setLoading(true);
+    setError("");
+    setLoadError(false);
+    void loadSuppliers();
+  }
 
   async function createSupplier(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,6 +124,9 @@ export default function SuppliersPage() {
       });
       if (!response.ok) throw new Error(await readError(response));
       formElement.reset();
+      setLoading(true);
+      setError("");
+      setLoadError(false);
       await loadSuppliers();
     } catch {
       setError("No se pudo registrar el proveedor. Revisa los datos e inténtalo de nuevo.");
@@ -183,7 +190,7 @@ export default function SuppliersPage() {
 
       {error && (
         <div role="alert" className="flex items-start justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          <span>{error} {loadError && <button type="button" onClick={() => void loadSuppliers()} disabled={loading} className="ml-2 font-semibold underline disabled:opacity-60">Reintentar carga</button>}</span>
+          <span>{error} {loadError && <button type="button" onClick={retryLoadSuppliers} disabled={loading} className="ml-2 font-semibold underline disabled:opacity-60">Reintentar carga</button>}</span>
           <button type="button" onClick={() => setError("")} aria-label="Cerrar error" className="font-bold">×</button>
         </div>
       )}
@@ -235,12 +242,12 @@ export default function SuppliersPage() {
           </div>
           <div className="flex flex-wrap gap-3">
             <label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">País
-              <select value={country} onChange={(event) => setCountry(event.target.value)} className="mt-1 block min-w-36 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-normal text-neutral-800">
+              <select value={country} onChange={(event) => { setLoading(true); setError(""); setLoadError(false); setCountry(event.target.value); }} className="mt-1 block min-w-36 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-normal text-neutral-800">
                 <option value="">Todos</option><option value="Spain">Spain</option><option value="USA">USA</option>
               </select>
             </label>
             <label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Categoría
-              <select value={category} onChange={(event) => setCategory(event.target.value)} className="mt-1 block min-w-52 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-normal text-neutral-800">
+              <select value={category} onChange={(event) => { setLoading(true); setError(""); setLoadError(false); setCategory(event.target.value); }} className="mt-1 block min-w-52 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-normal text-neutral-800">
                 <option value="">Todas</option>
                 {CATEGORIES.map((value) => <option key={value} value={value}>{categoryLabels[value]}</option>)}
               </select>

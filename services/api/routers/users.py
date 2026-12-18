@@ -35,8 +35,8 @@ def register_user(payload: UserCreate) -> UserResponse:
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        )
+            detail="No se pudo registrar la cuenta porque el email ya está en uso.",
+        ) from exc
 
 
 @router.get("/", response_model=List[UserResponse])
@@ -94,8 +94,8 @@ def update_user_credentials(
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        )
+            detail="No se pudo actualizar la cuenta porque el email ya está en uso.",
+        ) from exc
 
     if updated is None:
         raise HTTPException(

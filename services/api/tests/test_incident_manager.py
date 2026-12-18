@@ -108,10 +108,10 @@ def test_empty_summary_has_zero_counts(client: TestClient) -> None:
     assert all(count == 0 for group in summary.values() if isinstance(group, dict) for count in group.values())
 
 
-def test_invalid_query_filter_returns_field_specific_400(client: TestClient) -> None:
+def test_invalid_query_filter_returns_field_specific_422(client: TestClient) -> None:
     response = client.get("/api/incidents", params={"status": "unknown"})
 
-    assert response.status_code == 400
+    assert response.status_code == 422
     error = response.json()["detail"]["errors"][0]
     assert error["field"] == "status"
     assert error["message"]

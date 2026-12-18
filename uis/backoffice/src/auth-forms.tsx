@@ -69,11 +69,17 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
 
     try {
       if (isRegister) {
-        const registration = await fetch(`${API_BASE_URL}/users/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password, name: name || null, phone: phone || null, address: address || null }),
-        });
+        let registration: Response;
+        try {
+          registration = await fetch(`${API_BASE_URL}/users/`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, name: name || null, phone: phone || null, address: address || null }),
+          });
+        } catch {
+          setFormError("No se pudo conectar con el servicio de registro. Comprueba la conexión e inténtalo de nuevo.");
+          return;
+        }
         if (!registration.ok) {
           const apiError = await readApiError(registration);
           setErrors(apiError.fields);
@@ -90,9 +96,10 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
           body: JSON.stringify({ email, password }),
         });
       } catch {
-        throw new Error(isRegister
+        setFormError(isRegister
           ? "La cuenta se creó, pero no se pudo iniciar sesión. Inténtalo desde la pantalla de acceso."
           : "No se pudo conectar con el servicio de autenticación. Comprueba la conexión e inténtalo de nuevo.");
+        return;
       }
 
       if (!login.ok) {
@@ -103,16 +110,28 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
         return;
       }
 
-      const tokenResponse = await login.json();
-      if (typeof tokenResponse.access_token !== "string" || !tokenResponse.access_token) {
-        throw new Error("La respuesta de autenticación no contiene un token válido.");
+      let tokenResponse: unknown;
+      try {
+        tokenResponse = await login.json();
+      } catch {
+        setFormError("No se pudo completar el inicio de sesión. Inténtalo de nuevo.");
+        return;
+      }
+      if (!tokenResponse || typeof tokenResponse !== "object" ||
+          typeof (tokenResponse as { access_token?: unknown }).access_token !== "string" ||
+          !(tokenResponse as { access_token: string }).access_token) {
+        setFormError("No se pudo completar el inicio de sesión. Inténtalo de nuevo.");
+        return;
       }
 
-      window.localStorage.setItem(TOKEN_KEY, tokenResponse.access_token);
+      try {
+        window.localStorage.setItem(TOKEN_KEY, (tokenResponse as { access_token: string }).access_token);
+      } catch {
+        setFormError("No se pudo guardar la sesión en este navegador. Comprueba la configuración de almacenamiento e inténtalo de nuevo.");
+        return;
+      }
       router.replace("/");
       router.refresh();
-    } catch {
-      setFormError("No se pudo completar la solicitud. Comprueba tu conexión e inténtalo de nuevo.");
     } finally {
       setIsSubmitting(false);
     }

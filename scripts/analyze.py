@@ -64,7 +64,7 @@ def main() -> int:
         except OSError:
             print("No se pudo guardar el CSV de resultados. Comprueba la ruta y los permisos.", file=sys.stderr)
             return 1
-        print(f"Resultados exportados a: {destination.resolve()}")
+        print("Resultados exportados correctamente.")
 
     return 0
 

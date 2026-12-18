@@ -21,6 +21,7 @@ export default function AccountProfile() {
   const [notice, setNotice] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -29,26 +30,25 @@ export default function AccountProfile() {
         const response = await fetchProtectedApi(`${API_BASE_URL}/auth/me`, {
           cache: "no-store",
         });
-        if (!response.ok) {
-          const payload = await response.json().catch(() => null);
-          throw new Error(typeof payload?.detail === "string" ? payload.detail : `No se pudo cargar el perfil (${response.status}).`);
-        }
-        const currentUser = (await response.json()) as CurrentUser;
+        if (!response.ok) throw new Error("load-failed");
+        const payload: unknown = await response.json();
+        if (!payload || typeof payload !== "object" || typeof (payload as CurrentUser).email !== "string") throw new Error("invalid-response");
+        const currentUser = payload as CurrentUser;
         if (active) {
           setUser(currentUser);
           setName(currentUser.profile?.name ?? "");
           setPhone(currentUser.profile?.phone ?? "");
           setAddress(currentUser.profile?.address ?? "");
         }
-      } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : "No se pudo cargar el perfil.");
+      } catch {
+        if (active) setError("No se pudo cargar el perfil. Comprueba la conexión e inténtalo de nuevo.");
       } finally {
         if (active) setIsLoading(false);
       }
     }
     void loadProfile();
     return () => { active = false; };
-  }, []);
+  }, [retry]);
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,15 +62,12 @@ export default function AccountProfile() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim() || null, phone: phone.trim() || null, address: address.trim() || null }),
       });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        throw new Error(typeof payload?.detail === "string" ? payload.detail : `No se pudieron guardar los cambios (${response.status}).`);
-      }
+      if (!response.ok) throw new Error("save-failed");
       const profile = await response.json();
       setUser({ ...user, profile });
       setNotice("Los datos de perfil se guardaron correctamente.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron guardar los cambios.");
+    } catch {
+      setError("No se pudieron guardar los cambios. Revisa la conexión e inténtalo de nuevo.");
     } finally {
       setIsSaving(false);
     }
@@ -84,7 +81,7 @@ export default function AccountProfile() {
       <h1 className="mt-5 text-2xl font-bold">Mi perfil</h1>
       <p className="mt-2 text-sm text-neutral-600">Consulta y actualiza tus datos de contacto.</p>
       {isLoading ? <p role="status" className="mt-6 text-sm text-neutral-600">Cargando perfil…</p> : error && !user ? (
-        <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error} <Link href="/login" className="font-semibold underline">Iniciar sesión</Link></div>
+        <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error} <button type="button" onClick={() => { setError(""); setIsLoading(true); setRetry((value) => value + 1); }} className="ml-2 font-semibold underline">Reintentar</button> <Link href="/login" className="ml-2 font-semibold underline">Iniciar sesión</Link></div>
       ) : user ? (
         <>
           {error && <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}

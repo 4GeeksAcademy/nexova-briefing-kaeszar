@@ -14,7 +14,12 @@ export async function fetchProtectedNexovaApi(input: RequestInfo | URL, init: Re
   }
   headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(input, { ...init, headers });
+  let response: Response;
+  try {
+    response = await fetch(input, { ...init, headers });
+  } catch {
+    throw new Error("No se pudo conectar con el servicio. Comprueba tu conexión e inténtalo de nuevo.");
+  }
   if (response.status === 401) {
     redirectToLogin();
     throw new Error("La sesión ha caducado. Inicia sesión de nuevo.");

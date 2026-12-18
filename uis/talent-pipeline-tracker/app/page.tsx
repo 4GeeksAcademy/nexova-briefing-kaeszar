@@ -1,6 +1,7 @@
 import CandidatesListBoundary from "@/components/candidates-list-boundary";
 import Link from "next/link";
 import { getCandidates } from "@/lib/api";
+import RetryButton from "@/components/retry-button";
 
 export default async function HomePage() {
   let candidates;
@@ -11,8 +12,8 @@ export default async function HomePage() {
     const result = await getCandidates();
     candidates = result.data;
     total = result.total;
-  } catch (error) {
-    errorMessage = error instanceof Error ? error.message : "No se pudieron cargar las candidaturas.";
+  } catch {
+    errorMessage = "No se pudieron cargar las candidaturas. Comprueba tu conexión e inténtalo de nuevo.";
   }
 
   return (
@@ -46,7 +47,7 @@ export default async function HomePage() {
           <section role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-rose-900">
             <h2 className="font-semibold">No se pudieron cargar las candidaturas</h2>
             <p className="mt-1 text-sm">{errorMessage}</p>
-            <p className="mt-3 text-sm">Actualiza la página para volver a intentarlo.</p>
+            <RetryButton />
           </section>
         ) : candidates ? (
           <CandidatesListBoundary candidates={candidates} total={total} />

@@ -42,7 +42,7 @@ async function fetchApi<T>(path: string, init?: RequestInit): Promise<T> {
       throw new Error("No se encontró la candidatura solicitada.");
     }
 
-    throw new Error(`La API respondió con un error (${response.status}). Inténtalo de nuevo más tarde.`);
+    throw new Error("No se pudo completar la solicitud. Inténtalo de nuevo más tarde.");
   }
 
   try {
@@ -55,6 +55,9 @@ async function fetchApi<T>(path: string, init?: RequestInit): Promise<T> {
 export async function getCandidates(): Promise<CandidateListResponse> {
   const limit = 100;
   const firstPage = await fetchApi<CandidateListResponse>(`/records?page=1&limit=${limit}`);
+  if (!firstPage || !Array.isArray(firstPage.data) || !Number.isFinite(firstPage.total) || firstPage.total < 0) {
+    throw new Error("La respuesta de candidaturas no tiene un formato válido. Inténtalo de nuevo.");
+  }
   const pageCount = Math.ceil(firstPage.total / limit);
 
   if (pageCount <= 1) return firstPage;
@@ -64,6 +67,10 @@ export async function getCandidates(): Promise<CandidateListResponse> {
       fetchApi<CandidateListResponse>(`/records?page=${index + 2}&limit=${limit}`),
     ),
   );
+
+  if (remainingPages.some((page) => !page || !Array.isArray(page.data))) {
+    throw new Error("La respuesta de candidaturas no tiene un formato válido. Inténtalo de nuevo.");
+  }
 
   return {
     ...firstPage,
@@ -123,6 +130,7 @@ export async function deleteCandidateNote(id: string, noteId: string): Promise<C
   }
 
   if (!response.ok) {
-    throw new Error(`La API respondió con un error (${response.status}). Inténtalo de nuevo más tarde.`);
+    throw new Error("No se pudo completar la solicitud. Inténtalo de nuevo más tarde.");
   }
+  return;
 }

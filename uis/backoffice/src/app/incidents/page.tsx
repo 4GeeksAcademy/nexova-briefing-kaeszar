@@ -78,11 +78,13 @@ const SUMMARY_CATEGORY_LABELS: Record<string, string> = {
 async function readApiError(response: Response, fallback: string): Promise<string> {
   try {
     const payload = await response.json();
-    if (typeof payload?.detail === "string") return payload.detail;
+    if (typeof payload?.detail === "object" && Array.isArray(payload.detail.errors)) {
+      return "Revisa los datos enviados e inténtalo de nuevo.";
+    }
   } catch {
-    // Use the fallback when the response has no JSON body.
+    // Use a friendly fallback when the response has no JSON body.
   }
-  return `${fallback} (HTTP ${response.status}).`;
+  return `${fallback}. Inténtalo de nuevo más tarde.`;
 }
 
 function formatDate(value: string): string {
@@ -136,6 +138,7 @@ export default function IncidentsPage() {
   const [analysis, setAnalysis] = useState<IncidentAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const loadIncidents = useCallback(async () => {
@@ -148,7 +151,7 @@ export default function IncidentsPage() {
       if (!Array.isArray(payload)) throw new Error("La API devolvió una lista de incidencias con un formato inesperado.");
       setIncidents(payload as Incident[]);
     } catch (cause) {
-      setIncidentsError(cause instanceof Error ? cause.message : "No se pudieron cargar las incidencias. Comprueba la conexión e inténtalo de nuevo.");
+      setIncidentsError("No se pudieron cargar las incidencias. Comprueba la conexión e inténtalo de nuevo.");
     } finally {
       setIsLoadingIncidents(false);
     }
@@ -178,7 +181,7 @@ export default function IncidentsPage() {
       }
       setIncidentSummary(payload as IncidentSummary);
     } catch (cause) {
-      setSummaryError(cause instanceof Error ? cause.message : "No se pudo cargar el resumen de incidencias.");
+      setSummaryError("No se pudo cargar el resumen de incidencias. Inténtalo de nuevo.");
     } finally {
       setIsLoadingSummary(false);
     }
@@ -220,7 +223,7 @@ export default function IncidentsPage() {
       void loadIncidentSummary();
     } catch (cause) {
       setIncidents((current) => current.map((item) => item.id === incident.id ? { ...item, status: previousStatus } : item));
-      setStatusUpdateError(cause instanceof Error ? `${cause.message} Se ha restaurado el estado anterior.` : "No se pudo actualizar el estado. Se ha restaurado el estado anterior.");
+      setStatusUpdateError("No se pudo actualizar el estado. Se ha restaurado el estado anterior. Inténtalo de nuevo.");
     } finally {
       setUpdatingIncidentIds((current) => current.filter((id) => id !== incident.id));
     }
@@ -263,13 +266,13 @@ export default function IncidentsPage() {
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
-        const detail = typeof payload?.detail === "string" ? payload.detail : `No se pudo analizar el CSV (HTTP ${response.status}).`;
+        const detail = "No se pudo analizar el CSV. Revisa el archivo e inténtalo de nuevo.";
         throw new Error(detail);
       }
-      if (!payload) throw new Error("La API respondió con un formato inesperado. Comprueba que la URL apunte al backend FastAPI.");
+      if (!payload || typeof payload !== "object") throw new Error("La respuesta no tiene un formato válido. Inténtalo de nuevo.");
       setAnalysis(payload as IncidentAnalysis);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo conectar con el servicio de análisis.");
+      setError("No se pudo analizar el archivo. Comprueba la conexión e inténtalo de nuevo.");
     } finally {
       setIsLoading(false);
     }
@@ -277,11 +280,12 @@ export default function IncidentsPage() {
 
   async function downloadResults() {
     setError(null);
+    setIsDownloading(true);
     try {
       const response = await fetchProtectedApi(`${API_BASE_URL}/api/incidents/results/export`);
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
-        throw new Error(payload?.detail ?? "No se pudo descargar el resumen.");
+        throw new Error("No se pudo descargar el resumen. Inténtalo de nuevo.");
       }
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
@@ -293,7 +297,9 @@ export default function IncidentsPage() {
       link.remove();
       URL.revokeObjectURL(url);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo descargar el resumen.");
+      setError("No se pudo descargar el resumen. Inténtalo de nuevo.");
+    } finally {
+      setIsDownloading(false);
     }
   }
 
@@ -323,14 +329,15 @@ export default function IncidentsPage() {
           )}
         </div>
 
-        {isLoadingSummary ? (
+          {isLoadingSummary ? (
           <div role="status" className="mt-5 flex items-center gap-3 rounded-xl bg-neutral-50 px-4 py-6 text-sm text-neutral-600">
             <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-primary-200 border-t-primary-700" />
             Cargando métricas…
           </div>
         ) : summaryError ? (
           <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            No se pudo cargar el resumen. {summaryError} El resto del panel sigue disponible.
+            {summaryError} El resto del panel sigue disponible.
+            <button type="button" onClick={() => void loadIncidentSummary()} className="ml-2 font-semibold underline">Reintentar</button>
           </p>
         ) : incidentSummary ? (
           <div className="mt-5 space-y-5" aria-live="polite">
@@ -463,7 +470,13 @@ export default function IncidentsPage() {
             {isLoading ? "Analizando…" : "Analizar CSV"}
           </button>
         </div>
-        {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+        {error && (
+          <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+            {error}
+            {selectedFile && <button type="button" onClick={() => void analyzeFile()} disabled={isLoading} className="ml-3 font-semibold underline disabled:opacity-60">{isLoading ? "Analizando…" : "Reintentar"}</button>}
+            {analysis && <button type="button" onClick={() => void downloadResults()} disabled={isDownloading} className="ml-3 font-semibold underline disabled:opacity-60">{isDownloading ? "Preparando descarga…" : "Reintentar descarga"}</button>}
+          </p>
+        )}
       </section>
 
       {analysis && (
@@ -515,8 +528,8 @@ export default function IncidentsPage() {
           </div>
 
           <div className="flex justify-end">
-            <button type="button" onClick={downloadResults} className="rounded-lg border border-primary-700 px-5 py-2.5 text-sm font-semibold text-primary-800 hover:bg-primary-50">
-              Descargar resultados CSV
+            <button type="button" onClick={downloadResults} disabled={isDownloading} className="rounded-lg border border-primary-700 px-5 py-2.5 text-sm font-semibold text-primary-800 hover:bg-primary-50 disabled:opacity-60">
+              {isDownloading ? "Preparando descarga…" : "Descargar resultados CSV"}
             </button>
           </div>
         </section>

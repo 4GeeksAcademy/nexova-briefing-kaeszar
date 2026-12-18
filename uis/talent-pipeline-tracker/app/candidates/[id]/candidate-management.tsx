@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Candidate, CandidateNote } from "@/types/candidate";
-import { addCandidateNote, deleteCandidateNote, updateCandidate } from "@/lib/api";
+import { addCandidateNote, deleteCandidateNote, getCandidateNotes, updateCandidate } from "@/lib/api";
 
 const statusOptions = [
   ["received", "Recibida"],
@@ -44,6 +44,20 @@ export default function CandidateManagement({ candidate: initialCandidate, initi
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [notesLoadError, setNotesLoadError] = useState(notesError);
+  const [loadingNotes, setLoadingNotes] = useState(false);
+
+  async function reloadNotes() {
+    setLoadingNotes(true);
+    setNotesLoadError(null);
+    try {
+      const response = await getCandidateNotes(candidate.id);
+      setNotes(response.data ?? []);
+    } catch {
+      setNotesLoadError("No se pudieron cargar las notas. Comprueba la conexión e inténtalo de nuevo.");
+    } finally {
+      setLoadingNotes(false);
+    }
+  }
 
   async function saveCandidateField(field: "status" | "stage", value: string) {
     const previousValue = candidate[field];
@@ -57,9 +71,9 @@ export default function CandidateManagement({ candidate: initialCandidate, initi
       setCandidate(updatedCandidate);
       setSuccessMessage(field === "status" ? "Estado actualizado." : "Etapa actualizada.");
       router.refresh();
-    } catch (error) {
+    } catch {
       setCandidate((current) => ({ ...current, [field]: previousValue }));
-      setErrorMessage(error instanceof Error ? error.message : "No se pudo actualizar la candidatura.");
+      setErrorMessage("No se pudo actualizar la candidatura. Inténtalo de nuevo.");
     } finally {
       setSavingField(null);
     }
@@ -77,13 +91,13 @@ export default function CandidateManagement({ candidate: initialCandidate, initi
     try {
       const newNote = await addCandidateNote(candidate.id, content);
       setNotes((current) => [...current, newNote]);
-      setCandidate((current) => ({ ...current, notes_count: current.notes_count + 1 }));
+      setCandidate((current) => ({ ...current, notes_count: (Number.isFinite(current.notes_count) ? current.notes_count : 0) + 1 }));
       setNoteContent("");
       setNotesLoadError(null);
       setSuccessMessage("Nota añadida.");
       router.refresh();
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "No se pudo añadir la nota.");
+    } catch {
+      setErrorMessage("No se pudo añadir la nota. Inténtalo de nuevo.");
     } finally {
       setSavingNote(false);
     }
@@ -97,11 +111,11 @@ export default function CandidateManagement({ candidate: initialCandidate, initi
     try {
       await deleteCandidateNote(candidate.id, noteId);
       setNotes((current) => current.filter((note) => note.id !== noteId));
-      setCandidate((current) => ({ ...current, notes_count: Math.max(0, current.notes_count - 1) }));
+      setCandidate((current) => ({ ...current, notes_count: Math.max(0, (Number.isFinite(current.notes_count) ? current.notes_count : 0) - 1) }));
       setSuccessMessage("Nota eliminada.");
       router.refresh();
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "No se pudo eliminar la nota.");
+    } catch {
+      setErrorMessage("No se pudo eliminar la nota. Inténtalo de nuevo.");
     } finally {
       setDeletingNoteId(null);
     }
@@ -145,7 +159,12 @@ export default function CandidateManagement({ candidate: initialCandidate, initi
         </div>
 
         {notesLoadError ? (
-          <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-4 text-sm text-rose-900">{notesLoadError}</p>
+          <div role="alert" className="mt-4 rounded-lg bg-rose-50 p-4 text-sm text-rose-900">
+            {notesLoadError}
+            <button type="button" onClick={() => void reloadNotes()} disabled={loadingNotes} className="ml-3 font-semibold underline disabled:opacity-60">
+              {loadingNotes ? "Cargando…" : "Reintentar"}
+            </button>
+          </div>
         ) : notes.length === 0 ? (
           <p className="mt-4 text-sm text-slate-600">Todavía no hay notas para esta candidatura.</p>
         ) : (

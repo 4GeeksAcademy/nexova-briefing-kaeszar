@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, status
 
 router = APIRouter()
 
@@ -171,4 +171,7 @@ def get_department(department_id: str):
     for dept in DEPARTMENTS:
         if dept["id"] == department_id:
             return dept
-    return {"error": f"Department '{department_id}' not found"}
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="No se encontró el departamento solicitado.",
+    )

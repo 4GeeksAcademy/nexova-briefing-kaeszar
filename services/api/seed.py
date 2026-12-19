@@ -1,6 +1,7 @@
 """Seed the TinyDB supplier directory with Nexova's briefing data."""
 
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -199,9 +200,17 @@ def seed_suppliers() -> int:
     return inserted
 
 
-def main() -> None:
-    seed_suppliers()
+def main() -> int:
+    try:
+        seed_suppliers()
+    except OSError:
+        print(
+            "No se pudo guardar el directorio de proveedores. Comprueba la ruta y los permisos.",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

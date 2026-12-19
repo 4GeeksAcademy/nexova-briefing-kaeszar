@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ def _validation_response(errors: list[dict[str, Any]]) -> JSONResponse:
         for error in errors
     ]
     return JSONResponse(
-        status_code=400,
+        status_code=422,
         content={
             "detail": {
                 "message": "La solicitud contiene datos no válidos.",
@@ -78,13 +79,39 @@ def register_error_handlers(app: FastAPI) -> None:
         del request  # The response intentionally does not expose request data.
         return _validation_response(exception.errors())
 
+    @app.exception_handler(StarletteHTTPException)
+    async def handle_http_error(
+        request: Request, exception: StarletteHTTPException
+    ) -> JSONResponse:
+        del request
+        detail = exception.detail
+        if isinstance(detail, dict) and isinstance(detail.get("message"), str):
+            safe_detail = detail
+        elif isinstance(detail, str):
+            safe_detail = {"message": detail, "errors": []}
+        else:
+            safe_detail = {
+                "message": "No se pudo completar la solicitud.",
+                "errors": [],
+            }
+        return JSONResponse(
+            status_code=exception.status_code,
+            content={"detail": safe_detail},
+            headers=exception.headers,
+        )
+
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exception: Exception) -> JSONResponse:
         # Keep diagnostic details in server logs only; never return exception text or tracebacks.
-        logger.exception("Unhandled API exception for %s %s", request.method, request.url.path)
+        route = request.scope.get("route")
+        route_path = getattr(route, "path", "unknown")
+        logger.exception("Unhandled API exception for %s %s", request.method, route_path)
         return JSONResponse(
             status_code=500,
             content={
-                "detail": "Ha ocurrido un error interno. Inténtalo de nuevo más tarde."
+                "detail": {
+                    "message": "Ha ocurrido un error interno. Inténtalo de nuevo más tarde.",
+                    "errors": [],
+                }
             },
         )

@@ -32,7 +32,7 @@ def test_validation_error_returns_400_with_safe_field_details() -> None:
 
     response = client.post("/validate", json={"title": "Incident", "status": 24})
 
-    assert response.status_code == 400
+    assert response.status_code == 422
     errors = response.json()["detail"]["errors"]
     assert errors
     assert {error["field"] for error in errors} == {"status"}
@@ -47,7 +47,10 @@ def test_unhandled_exception_returns_generic_500_without_exception_details() -> 
 
     assert response.status_code == 500
     assert response.json() == {
-        "detail": "Ha ocurrido un error interno. Inténtalo de nuevo más tarde."
+        "detail": {
+            "message": "Ha ocurrido un error interno. Inténtalo de nuevo más tarde.",
+            "errors": [],
+        }
     }
     assert "RuntimeError" not in response.text
     assert "traceback" not in response.text

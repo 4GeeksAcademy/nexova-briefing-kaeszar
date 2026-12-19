@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import LogoutButton from "./logout-button";
 
@@ -20,7 +21,7 @@ export default function BackofficeShell({ children }: { children: ReactNode }) {
           <p className="mt-1 text-xs text-primary-300">Backoffice</p>
         </div>
         <nav className="flex-1 space-y-1 p-4">
-          <a href="/" className="block rounded-lg bg-primary-800 px-3 py-2 text-sm font-medium text-white">Dashboard</a>
+          <Link href="/" className="block rounded-lg bg-primary-800 px-3 py-2 text-sm font-medium text-white">Dashboard</Link>
           <a href="/departments" className="block rounded-lg px-3 py-2 text-sm text-primary-200 hover:bg-primary-800">Departamentos</a>
           <a href="/kpis" className="block rounded-lg px-3 py-2 text-sm text-primary-200 hover:bg-primary-800">KPIs</a>
           <a href="/incidents" className="block rounded-lg px-3 py-2 text-sm text-primary-200 hover:bg-primary-800">Incidencias</a>

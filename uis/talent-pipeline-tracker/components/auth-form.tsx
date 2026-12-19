@@ -12,24 +12,23 @@ const TOKEN_KEY = "nexova_access_token";
 
 async function readApiError(response: Response): Promise<{ message: string; fields: FieldErrors }> {
   try {
-    const payload = await response.json();
-    if (Array.isArray(payload.detail)) {
+    const payload: unknown = await response.json();
+    if (payload && typeof payload === "object" && Array.isArray((payload as { detail?: unknown }).detail)) {
       const fields: FieldErrors = {};
-      for (const issue of payload.detail) {
+      for (const issue of (payload as { detail: Array<{ loc?: unknown[] }> }).detail) {
         const field = issue.loc?.at(-1);
-        if (["email", "password", "name", "phone", "address"].includes(field)) {
-          fields[field as keyof FieldErrors] = issue.msg ?? "Revisa este campo.";
+        if (typeof field === "string" && ["email", "password", "name", "phone", "address"].includes(field)) {
+          fields[field as keyof FieldErrors] = "Revisa este campo.";
         }
       }
       return { message: "Revisa los campos indicados.", fields };
     }
-    return {
-      message: typeof payload.detail === "string" ? payload.detail : `La API respondió con un error (${response.status}).`,
-      fields: {},
-    };
   } catch {
-    return { message: `La API respondió con un error (${response.status}).`, fields: {} };
+    // Ignore malformed API bodies and use a safe message below.
   }
+  if (response.status === 401) return { message: "El correo o la contraseña no son correctos.", fields: {} };
+  if (response.status === 409) return { message: "No se pudo crear la cuenta con esos datos. Comprueba la información e inténtalo de nuevo.", fields: {} };
+  return { message: "No se pudo completar la solicitud. Comprueba los datos e inténtalo de nuevo.", fields: {} };
 }
 
 export default function AuthForm({ mode }: { mode: AuthMode }) {
@@ -63,6 +62,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
 
     if (Object.keys(validationErrors).length) {
       setErrors(validationErrors);
+      setFormError("Revisa los campos indicados.");
       setIsSubmitting(false);
       return;
     }
@@ -108,16 +108,23 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
         return;
       }
 
-      const tokenResponse = await login.json();
-      if (typeof tokenResponse.access_token !== "string" || !tokenResponse.access_token) {
-        throw new Error("La respuesta de autenticación no contiene un token válido.");
+      let tokenResponse: unknown;
+      try {
+        tokenResponse = await login.json();
+      } catch {
+        throw new Error("No se pudo completar el inicio de sesión. Inténtalo de nuevo.");
+      }
+      if (!tokenResponse || typeof tokenResponse !== "object" || typeof (tokenResponse as { access_token?: unknown }).access_token !== "string" || !(tokenResponse as { access_token: string }).access_token) {
+        throw new Error("No se pudo completar el inicio de sesión. Inténtalo de nuevo.");
       }
 
-      window.localStorage.setItem(TOKEN_KEY, tokenResponse.access_token);
+      window.localStorage.setItem(TOKEN_KEY, (tokenResponse as { access_token: string }).access_token);
       router.replace("/");
       router.refresh();
     } catch (cause) {
-      setFormError(cause instanceof Error ? cause.message : "No se pudo completar la solicitud. Inténtalo de nuevo.");
+      setFormError(cause instanceof Error && cause.message === "No se pudo completar el inicio de sesión. Inténtalo de nuevo."
+        ? cause.message
+        : "No se pudo completar la solicitud. Comprueba tu conexión e inténtalo de nuevo.");
     } finally {
       setIsSubmitting(false);
     }

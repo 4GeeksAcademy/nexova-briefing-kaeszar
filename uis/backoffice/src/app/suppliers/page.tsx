@@ -45,13 +45,13 @@ const categoryLabels: Record<string, string> = {
 async function readError(response: Response): Promise<string> {
   try {
     const body = await response.json();
-    if (Array.isArray(body.detail)) {
-      return body.detail.map((item: { msg?: string }) => item.msg ?? "Entrada inválida").join("; ");
+    if (Array.isArray(body?.detail)) {
+      return "Revisa los datos introducidos e inténtalo de nuevo.";
     }
-    return body.detail ?? "No se pudo completar la operación.";
   } catch {
-    return "No se pudo completar la operación.";
+    // Responses without JSON use the same safe message.
   }
+  return "No se pudo completar la operación. Inténtalo de nuevo.";
 }
 
 export default function SuppliersPage() {
@@ -60,30 +60,44 @@ export default function SuppliersPage() {
   const [category, setCategory] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingRateId, setEditingRateId] = useState<number | null>(null);
   const [rateValue, setRateValue] = useState("");
+  const [savingRateId, setSavingRateId] = useState<number | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
 
   const loadSuppliers = useCallback(async () => {
-    setLoading(true);
-    setError("");
     const params = new URLSearchParams();
     if (country) params.set("country", country);
     if (category) params.set("category", category);
     try {
       const response = await fetchProtectedApi(`${API_URL}?${params.toString()}`, { cache: "no-store" });
       if (!response.ok) throw new Error(await readError(response));
-      setSuppliers(await response.json());
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo conectar con la API.");
+      const payload: unknown = await response.json();
+      if (!Array.isArray(payload)) throw new Error("invalid-response");
+      if (payload.some((supplier) => !supplier || typeof supplier !== "object" || !Array.isArray((supplier as Supplier).categories))) {
+        throw new Error("invalid-response");
+      }
+      setSuppliers(payload as Supplier[]);
+    } catch {
+      setLoadError(true);
+      setError("No se pudo cargar el directorio. Comprueba la conexión e inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
   }, [country, category]);
 
   useEffect(() => {
-    void loadSuppliers();
+    void Promise.resolve().then(loadSuppliers);
   }, [loadSuppliers]);
+
+  function retryLoadSuppliers() {
+    setLoading(true);
+    setError("");
+    setLoadError(false);
+    void loadSuppliers();
+  }
 
   async function createSupplier(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,9 +124,12 @@ export default function SuppliersPage() {
       });
       if (!response.ok) throw new Error(await readError(response));
       formElement.reset();
+      setLoading(true);
+      setError("");
+      setLoadError(false);
       await loadSuppliers();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo registrar el proveedor.");
+    } catch {
+      setError("No se pudo registrar el proveedor. Revisa los datos e inténtalo de nuevo.");
     } finally {
       setSaving(false);
     }
@@ -125,6 +142,7 @@ export default function SuppliersPage() {
       return;
     }
     setError("");
+    setSavingRateId(supplier.id);
     try {
       const response = await fetchProtectedApi(`${API_URL}${supplier.id}/rate`, {
         method: "PATCH",
@@ -135,13 +153,16 @@ export default function SuppliersPage() {
       const updated: Supplier = await response.json();
       setSuppliers((current) => current.map((item) => item.id === updated.id ? updated : item));
       setEditingRateId(null);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo actualizar la tarifa.");
+    } catch {
+      setError("No se pudo actualizar la tarifa. Inténtalo de nuevo.");
+    } finally {
+      setSavingRateId(null);
     }
   }
 
   async function toggleStatus(supplier: Supplier) {
     setError("");
+    setUpdatingStatusId(supplier.id);
     const nextStatus = supplier.status === "active" ? "suspended" : "active";
     try {
       const response = await fetchProtectedApi(`${API_URL}${supplier.id}/status`, {
@@ -152,8 +173,10 @@ export default function SuppliersPage() {
       if (!response.ok) throw new Error(await readError(response));
       const updated: Supplier = await response.json();
       setSuppliers((current) => current.map((item) => item.id === updated.id ? updated : item));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo cambiar el estado.");
+    } catch {
+      setError("No se pudo cambiar el estado. Inténtalo de nuevo.");
+    } finally {
+      setUpdatingStatusId(null);
     }
   }
 
@@ -167,7 +190,7 @@ export default function SuppliersPage() {
 
       {error && (
         <div role="alert" className="flex items-start justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          <span>{error}</span>
+          <span>{error} {loadError && <button type="button" onClick={retryLoadSuppliers} disabled={loading} className="ml-2 font-semibold underline disabled:opacity-60">Reintentar carga</button>}</span>
           <button type="button" onClick={() => setError("")} aria-label="Cerrar error" className="font-bold">×</button>
         </div>
       )}
@@ -219,12 +242,12 @@ export default function SuppliersPage() {
           </div>
           <div className="flex flex-wrap gap-3">
             <label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">País
-              <select value={country} onChange={(event) => setCountry(event.target.value)} className="mt-1 block min-w-36 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-normal text-neutral-800">
+              <select value={country} onChange={(event) => { setLoading(true); setError(""); setLoadError(false); setCountry(event.target.value); }} className="mt-1 block min-w-36 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-normal text-neutral-800">
                 <option value="">Todos</option><option value="Spain">Spain</option><option value="USA">USA</option>
               </select>
             </label>
             <label className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Categoría
-              <select value={category} onChange={(event) => setCategory(event.target.value)} className="mt-1 block min-w-52 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-normal text-neutral-800">
+              <select value={category} onChange={(event) => { setLoading(true); setError(""); setLoadError(false); setCategory(event.target.value); }} className="mt-1 block min-w-52 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-normal text-neutral-800">
                 <option value="">Todas</option>
                 {CATEGORIES.map((value) => <option key={value} value={value}>{categoryLabels[value]}</option>)}
               </select>
@@ -237,17 +260,18 @@ export default function SuppliersPage() {
               <tr><th className="px-5 py-3">Proveedor</th><th className="px-5 py-3">País</th><th className="px-5 py-3">Categorías</th><th className="px-5 py-3">Tarifa mensual</th><th className="px-5 py-3">Estado</th><th className="px-5 py-3">Acciones</th></tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
-              {!loading && suppliers.length === 0 && <tr><td colSpan={6} className="px-5 py-12 text-center text-neutral-500">No hay proveedores para estos filtros.</td></tr>}
-              {suppliers.map((supplier) => (
+              {loading ? <tr><td colSpan={6} className="px-5 py-12 text-center text-neutral-600"><span role="status">Cargando proveedores…</span></td></tr> : null}
+              {!loading && !error && suppliers.length === 0 && <tr><td colSpan={6} className="px-5 py-12 text-center text-neutral-500">No hay proveedores para estos filtros.</td></tr>}
+              {!loading && !error && suppliers.map((supplier) => (
                 <tr key={supplier.id} className={supplier.status === "suspended" ? "bg-neutral-50/70 text-neutral-500" : "hover:bg-neutral-50"}>
                   <td className="px-5 py-4"><p className="font-semibold text-neutral-900">{supplier.name}</p><p className="mt-1 text-xs text-neutral-400">ID {supplier.id}</p></td>
                   <td className="px-5 py-4">{supplier.country}</td>
-                  <td className="px-5 py-4"><div className="flex flex-wrap gap-1.5">{supplier.categories.map((item) => <span key={item} className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700">{categoryLabels[item] ?? item}</span>)}</div></td>
+                  <td className="px-5 py-4"><div className="flex flex-wrap gap-1.5">{(supplier.categories ?? []).map((item) => <span key={item} className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700">{categoryLabels[item] ?? item}</span>)}</div></td>
                   <td className="px-5 py-4">
                     {editingRateId === supplier.id ? (
                       <div className="flex items-center gap-2">
                         <input aria-label={`Nueva tarifa de ${supplier.name}`} type="number" min="0.01" step="0.01" value={rateValue} onChange={(event) => setRateValue(event.target.value)} className="w-28 rounded-md border border-neutral-300 px-2 py-1" />
-                        <button type="button" onClick={() => void updateRate(supplier)} className="font-semibold text-accent-700 hover:text-accent-900">Guardar</button>
+                        <button type="button" disabled={savingRateId === supplier.id} onClick={() => void updateRate(supplier)} className="font-semibold text-accent-700 hover:text-accent-900 disabled:opacity-60">{savingRateId === supplier.id ? "Guardando…" : "Guardar"}</button>
                         <button type="button" onClick={() => setEditingRateId(null)} className="text-neutral-500 hover:text-neutral-800">Cancelar</button>
                       </div>
                     ) : (
@@ -255,7 +279,7 @@ export default function SuppliersPage() {
                     )}
                   </td>
                   <td className="px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${supplier.status === "active" ? "bg-emerald-100 text-emerald-800" : "bg-neutral-200 text-neutral-700"}`}>{supplier.status === "active" ? "Activo" : "Suspendido"}</span></td>
-                  <td className="px-5 py-4"><button type="button" onClick={() => void toggleStatus(supplier)} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-primary-500 hover:text-primary-700">{supplier.status === "active" ? "Suspender" : "Activar"}</button></td>
+                  <td className="px-5 py-4"><button type="button" disabled={updatingStatusId === supplier.id} onClick={() => void toggleStatus(supplier)} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-primary-500 hover:text-primary-700 disabled:opacity-60">{updatingStatusId === supplier.id ? "Actualizando…" : supplier.status === "active" ? "Suspender" : "Activar"}</button></td>
                 </tr>
               ))}
             </tbody>

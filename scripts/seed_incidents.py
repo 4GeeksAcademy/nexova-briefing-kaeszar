@@ -79,6 +79,8 @@ def _load_csv_rows(csv_file: TextIO) -> tuple[list[dict[str | None, str | list[s
     reader = csv.DictReader(csv_file)
     if not reader.fieldnames:
         raise ValueError("El CSV está vacío o no contiene encabezados.")
+    if len(reader.fieldnames) != len(set(reader.fieldnames)):
+        raise ValueError("El CSV contiene encabezados duplicados.")
 
     missing_headers = [field for field in EXPECTED_FIELDS if field not in reader.fieldnames]
     if missing_headers:
@@ -98,6 +100,11 @@ def _load_csv_rows(csv_file: TextIO) -> tuple[list[dict[str | None, str | list[s
 
 def seed_incidents(csv_path: Path = DEFAULT_CSV, database_path: Path = DEFAULT_DATABASE) -> dict[str, object]:
     """Validate, transform, and idempotently insert legacy incident records."""
+    if not csv_path.is_file():
+        raise ValueError("El archivo CSV indicado no existe o no es un archivo regular.")
+    if csv_path.resolve() == database_path.resolve():
+        raise ValueError("El archivo CSV de entrada y la base de datos deben ser distintos.")
+
     with csv_path.open("r", encoding="utf-8-sig", newline="") as csv_file:
         valid_rows, invalid_rows = _load_csv_rows(csv_file)
 
@@ -157,8 +164,11 @@ def main() -> int:
 
     try:
         result = seed_incidents(args.csv, args.db)
-    except (OSError, UnicodeError, csv.Error, ValueError) as error:
-        print(f"No se pudo cargar el histórico de incidencias: {error}", file=sys.stderr)
+    except (OSError, UnicodeError, csv.Error, ValueError):
+        print(
+            "No se pudo cargar el histórico de incidencias. Comprueba el CSV, las rutas y los permisos.",
+            file=sys.stderr,
+        )
         return 1
 
     print(

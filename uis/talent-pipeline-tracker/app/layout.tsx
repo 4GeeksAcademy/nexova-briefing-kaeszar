@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import AuthRouteGuard from "@/components/auth-route-guard";
 import AuthenticatedShell from "@/components/authenticated-shell";
@@ -26,9 +27,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <AuthenticatedShell>
-          <AuthRouteGuard>{children}</AuthRouteGuard>
-        </AuthenticatedShell>
+        <Suspense fallback={<p role="status" className="p-6 text-sm text-slate-600">Cargando…</p>}>
+          <AuthenticatedShell>
+            <AuthRouteGuard>{children}</AuthRouteGuard>
+          </AuthenticatedShell>
+        </Suspense>
       </body>
     </html>
   );

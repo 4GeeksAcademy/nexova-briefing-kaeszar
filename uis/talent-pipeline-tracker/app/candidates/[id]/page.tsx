@@ -4,6 +4,7 @@ import CandidateManagement from "./candidate-management";
 import CandidateForm from "@/components/candidate-form";
 import { getCandidate, getCandidateNotes } from "@/lib/api";
 import type { CandidateNote } from "@/types/candidate";
+import RetryButton from "@/components/retry-button";
 
 const statusLabels: Record<string, string> = {
   received: "Recibida",
@@ -48,10 +49,10 @@ export default async function CandidateDetailPage({
 
   try {
     candidate = await getCandidate(id);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo cargar la candidatura.";
+    } catch (error) {
+    const message = error instanceof Error ? error.message : "";
     if (message.includes("No se encontró")) notFound();
-    candidateError = message;
+    candidateError = "No se pudo cargar la candidatura. Comprueba tu conexión e inténtalo de nuevo.";
   }
 
   let initialNotes: CandidateNote[] = [];
@@ -59,9 +60,10 @@ export default async function CandidateDetailPage({
   if (candidate) {
     try {
       const response = await getCandidateNotes(id);
+      if (!response || !Array.isArray(response.data)) throw new Error("invalid-response");
       initialNotes = response.data;
-    } catch (error) {
-      notesError = error instanceof Error ? error.message : "No se pudieron cargar las notas.";
+    } catch {
+      notesError = "No se pudieron cargar las notas. Inténtalo de nuevo.";
     }
   }
 
@@ -79,7 +81,7 @@ export default async function CandidateDetailPage({
           <section role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-6 text-rose-900">
             <h1 className="font-semibold">No se pudo cargar la candidatura</h1>
             <p className="mt-1 text-sm">{candidateError}</p>
-            <p className="mt-3 text-sm">Vuelve a intentarlo más tarde.</p>
+            <RetryButton />
           </section>
         ) : candidate ? (
           <>

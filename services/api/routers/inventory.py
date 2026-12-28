@@ -134,8 +134,11 @@ def create_outbound_order(
     available_stock = _current_stock(session, payload.product_id)
     if payload.quantity > available_stock:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Insufficient stock for this outbound order",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Outbound order rejected: requested quantity exceeds available stock "
+                f"({available_stock} available)."
+            ),
         )
 
     movement = StockExit(

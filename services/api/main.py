@@ -7,17 +7,21 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlmodel import SQLModel
 
 from app.api.router import api_router
 from app.core.config import settings
 from auth.dependencies import get_current_user
 from auth.service import create_missing_profiles
+from database import engine
 from error_handlers import register_error_handlers
+from inventory_models import Product, StockEntry, StockExit  # noqa: F401
 from routers import auth, incident_manager, incidents, profiles, users
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    SQLModel.metadata.create_all(engine)
     create_missing_profiles()
     yield
 

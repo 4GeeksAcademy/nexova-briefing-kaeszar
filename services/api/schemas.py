@@ -1,6 +1,7 @@
 """Pydantic request and response schemas for inventory endpoints."""
 
 from datetime import datetime
+from typing import Literal
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -61,6 +62,19 @@ class StockExitResponse(BaseModel):
 
     id: int
     product_id: int
+    quantity: int
+    created_at: datetime
+    user_uuid: str
+
+
+class InventoryOrderResponse(BaseModel):
+    """Unified response for inbound and outbound stock movements."""
+
+    id: int
+    order_type: Literal["inbound", "outbound"]
+    product_id: int
+    product_name: str
+    sku: str
     quantity: int
     created_at: datetime
     user_uuid: str

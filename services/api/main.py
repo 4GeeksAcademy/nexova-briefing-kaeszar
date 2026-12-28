@@ -16,7 +16,7 @@ from auth.service import create_missing_profiles
 from database import engine
 from error_handlers import register_error_handlers
 from inventory_models import Product, StockEntry, StockExit  # noqa: F401
-from routers import auth, incident_manager, incidents, profiles, users
+from routers import auth, incident_manager, incidents, inventory, profiles, users
 
 
 @asynccontextmanager
@@ -63,6 +63,7 @@ app.include_router(
 app.include_router(auth.router, prefix="/auth", tags=["Auth"])
 app.include_router(users.router, prefix="/users", tags=["Users"])
 app.include_router(profiles.router, prefix="/profiles", tags=["Profiles"])
+app.include_router(inventory.router)
 
 
 @app.get("/", tags=["Health"])

@@ -2,8 +2,31 @@
 
 import os
 from pathlib import Path
+from typing import Generator
 
 import tinydb
+from sqlmodel import Session, create_engine
+
+
+def _get_supabase_database_url() -> str:
+    """Return the PostgreSQL URL used by the SQLModel engine."""
+    database_url = os.getenv("SUPABASE_DATABASE_URL", "").strip()
+    if not database_url:
+        raise RuntimeError("SUPABASE_DATABASE_URL must be configured and non-empty")
+    if database_url.startswith("postgresql://"):
+        database_url = database_url.replace(
+            "postgresql://", "postgresql+psycopg://", 1
+        )
+    return database_url
+
+
+engine = create_engine(_get_supabase_database_url(), pool_pre_ping=True)
+
+
+def get_db() -> Generator[Session, None, None]:
+    """Yield a SQLModel session scoped to one request."""
+    with Session(engine) as session:
+        yield session
 
 
 def get_database_path() -> Path:

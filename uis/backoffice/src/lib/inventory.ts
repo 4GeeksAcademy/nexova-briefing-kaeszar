@@ -43,6 +43,13 @@ interface ApiErrorBody {
   message?: unknown;
 }
 
+export class InventoryApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = "InventoryApiError";
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -85,7 +92,10 @@ async function ensureSuccess(response: Response): Promise<void> {
   }
 
   const message = getErrorMessage(body);
-  throw new Error(message ?? `No se pudo completar la operación de inventario (error ${response.status}).`);
+  throw new InventoryApiError(
+    message ?? `No se pudo completar la operación de inventario (error ${response.status}).`,
+    response.status,
+  );
 }
 
 async function getJson<T>(path: string): Promise<T> {

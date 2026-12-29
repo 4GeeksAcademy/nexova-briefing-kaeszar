@@ -12,3 +12,4 @@ Funciones exportadas:
 - `createOutboundOrder(payload)` — registra una salida de stock.
 
 Las respuestas no exitosas se convierten en `Error` con el mensaje legible enviado por la API; si no hay mensaje utilizable, se informa el código HTTP. Las vistas deben capturar esos errores y mostrarlos al usuario.
+Los errores HTTP son instancias de `InventoryApiError` y exponen su código en `status`.

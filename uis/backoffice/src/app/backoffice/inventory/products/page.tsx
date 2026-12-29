@@ -96,7 +96,7 @@ export default function InventoryProductsPage() {
                           <Link href={`/backoffice/inventory/orders/inbound?product_id=${product.id}`} className="font-semibold text-primary-800 underline">
                             Registrar entrada
                           </Link>
-                          <Link href={`/inventory/outbound?product_id=${product.id}`} className="font-semibold text-primary-800 underline">
+                          <Link href={`/backoffice/inventory/orders/outbound?product_id=${product.id}`} className="font-semibold text-primary-800 underline">
                             Registrar salida
                           </Link>
                         </div>

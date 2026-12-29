@@ -1,3 +1,3 @@
 # Inventory orders
 
-Pages for registering inventory movements.
+Pages for viewing inventory order history and registering inventory movements.

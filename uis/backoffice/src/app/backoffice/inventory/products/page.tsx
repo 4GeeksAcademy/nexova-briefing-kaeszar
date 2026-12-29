@@ -93,7 +93,7 @@ export default function InventoryProductsPage() {
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap gap-4">
-                          <Link href={`/inventory/inbound?product_id=${product.id}`} className="font-semibold text-primary-800 underline">
+                          <Link href={`/backoffice/inventory/orders/inbound?product_id=${product.id}`} className="font-semibold text-primary-800 underline">
                             Registrar entrada
                           </Link>
                           <Link href={`/inventory/outbound?product_id=${product.id}`} className="font-semibold text-primary-800 underline">
